@@ -3,13 +3,10 @@ package com.noor.islam;
 
 import android.app.Activity;
 import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.Signature;
@@ -31,7 +28,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -177,6 +173,7 @@ final class Updater {
     static void start(final Activity a, final String url) {
         if (busy) return;
         if (url == null || !url.startsWith(APK_PREFIX)) {
+            android.util.Log.w("noor", "invalid update url: " + url);
             js(a, "error", 0);
             return;
         }
@@ -215,11 +212,14 @@ final class Updater {
                     }
                 }
                 if (!downloadedOk) {
+                    android.util.Log.w("noor", "downloaded apk failed validation");
                     js(a, "bad_apk", 0);
+                    a.runOnUiThread(() -> Toast.makeText(a, "ملف التحديث غير صالح أو غير مكتمل", Toast.LENGTH_LONG).show());
                     return;
                 }
                 if (!sameSigner(a, tempOut)) {
                     deleteIfExists(tempOut);
+                    android.util.Log.w("noor", "downloaded apk signature mismatch");
                     js(a, "bad_signature", 0);
                     a.runOnUiThread(() -> Toast.makeText(a, "توقيع التحديث لا يطابق النسخة المثبتة — لم يُثبَّت", Toast.LENGTH_LONG).show());
                     return;
@@ -230,15 +230,11 @@ final class Updater {
                 }
 
                 js(a, "installing", 100);
-                try {
-                    installWithSession(a, out);
-                } catch (Throwable st) {
-                    android.util.Log.w("noor", "session install failed, falling back to intent", st);
-                    installWithIntent(a, out);
-                }
+                a.runOnUiThread(() -> installWithIntent(a, out));
             } catch (Throwable t) {
                 android.util.Log.w("noor", "update failed", t);
                 js(a, "error", 0);
+                a.runOnUiThread(() -> Toast.makeText(a, "تعذّر بدء تثبيت التحديث", Toast.LENGTH_LONG).show());
             } finally {
                 busy = false;
             }
@@ -256,66 +252,6 @@ final class Updater {
             }
         } catch (Throwable ignored) {}
         a.startActivity(i);
-    }
-
-    private static void installWithSession(final Activity a, final File apk) throws Exception {
-        final Context app = a.getApplicationContext();
-        final PackageInstaller pi = app.getPackageManager().getPackageInstaller();
-        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setAppPackageName(app.getPackageName());
-        params.setSize(apk.length());
-        final int sessionId = pi.createSession(params);
-        final String action = app.getPackageName() + ".NOOR_INSTALL_RESULT";
-
-        BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override public void onReceive(Context c, Intent intent) {
-                int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-                if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                    Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                    if (confirm != null) {
-                        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        try { c.startActivity(confirm); } catch (Throwable t) { android.util.Log.w("noor", "confirm start", t); }
-                    }
-                    return;
-                }
-                try { c.unregisterReceiver(this); } catch (Throwable ignored) {}
-                if (status != PackageInstaller.STATUS_SUCCESS) {
-                    android.util.Log.w("noor", "install status " + status + ": " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-                    if (status != PackageInstaller.STATUS_FAILURE_ABORTED) {
-                        try { installWithIntent(a, apk); return; } catch (Throwable t) { android.util.Log.w("noor", "intent fallback", t); }
-                    }
-                    js(a, "error", 0);
-                }
-            }
-        };
-        IntentFilter filter = new IntentFilter(action);
-        if (Build.VERSION.SDK_INT >= 33) {
-            app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            app.registerReceiver(receiver, filter);
-        }
-
-        PackageInstaller.Session session = pi.openSession(sessionId);
-        try {
-            try (InputStream in = new FileInputStream(apk); OutputStream os = session.openWrite("noor-update.apk", 0, apk.length())) {
-                byte[] buf = new byte[BUFFER_SIZE];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    os.write(buf, 0, n);
-                }
-                session.fsync(os);
-            }
-            Intent cb = new Intent(action).setPackage(app.getPackageName());
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-            PendingIntent pend = PendingIntent.getBroadcast(app, sessionId, cb, flags);
-            session.commit(pend.getIntentSender());
-        } catch (Throwable t) {
-            try { session.abandon(); } catch (Throwable ignored) {}
-            try { app.unregisterReceiver(receiver); } catch (Throwable ignored) {}
-            throw t instanceof Exception ? (Exception) t : new RuntimeException(t);
-        } finally {
-            try { session.close(); } catch (Throwable ignored) {}
-        }
     }
 
     private static HttpURLConnection openHttp(URL url) throws Exception {
