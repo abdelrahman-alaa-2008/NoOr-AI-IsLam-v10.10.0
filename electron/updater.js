@@ -25,6 +25,19 @@ async function latest() {
   return JSON.parse(body.toString('utf8'));
 }
 
+// نفس مصدر باقي المنصات: version.json، وReleases API احتياطاً
+async function latestCode() {
+  try {
+    const res = await open(`https://raw.githubusercontent.com/${REPO}/main/version.json?t=${Date.now()}`);
+    const body = await new Promise((ok, no) => { const a = []; res.on('data', (d) => a.push(d)); res.on('end', () => ok(Buffer.concat(a))); res.on('error', no); });
+    const j = JSON.parse(body.toString('utf8'));
+    return { code: Number(j.versionCode) || code(j.version), tag: 'v' + j.version };
+  } catch (e) {
+    const rel = await latest();
+    return { code: code(rel.tag_name), tag: rel.tag_name };
+  }
+}
+
 async function download(asset, win) {
   const file = path.join(app.getPath('temp'), path.basename(asset.name));
   const res = await open(asset.browser_download_url);
@@ -49,8 +62,8 @@ async function install(getWin) {
   if (busy) return { ok: true, message: 'التنزيل جارٍ...' };
   busy = true;
   try {
+    if ((await latestCode()).code <= code(app.getVersion())) return { ok: false, message: 'أنت على أحدث إصدار' };
     const rel = await latest();
-    if (code(rel.tag_name) <= code(app.getVersion())) return { ok: false, message: 'أنت على أحدث إصدار' };
     const asset = rel.assets.find((a) => /setup.*\.exe$/i.test(a.name));
     if (process.platform !== 'win32' || !asset) { shell.openExternal(rel.html_url); return { ok: false, message: 'فُتحت صفحة الإصدار' }; }
     const err = await shell.openPath(await download(asset, getWin()));
@@ -70,10 +83,10 @@ module.exports = function startUpdater(getWin) {
   ipcMain.handle('noor:installUpdate', () => install(getWin));
   const check = async () => {
     try {
-      const rel = await latest();
-      if (code(rel.tag_name) <= code(app.getVersion()) || notified === rel.tag_name || !Notification.isSupported()) return;
-      notified = rel.tag_name;
-      const n = new Notification({ title: 'يوجد تحديث ' + rel.tag_name, body: 'اضغط هنا: حدّث الآن' });
+      const rel = await latestCode();
+      if (rel.code <= code(app.getVersion()) || notified === rel.tag || !Notification.isSupported()) return;
+      notified = rel.tag;
+      const n = new Notification({ title: 'يوجد تحديث ' + rel.tag, body: 'اضغط هنا: حدّث الآن' });
       n.on('click', () => install(getWin));
       n.show();
     } catch (e) { console.warn('[noor] update check', e.message); }
