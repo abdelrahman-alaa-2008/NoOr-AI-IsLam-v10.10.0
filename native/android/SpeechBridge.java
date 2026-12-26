@@ -20,7 +20,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.Locale;
 
 public class SpeechBridge {
     private static final int REQ_RECORD_AUDIO = 9108;
@@ -130,14 +129,12 @@ public class SpeechBridge {
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, targetLang);
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, targetLang);
-                intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
                 intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
                 intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-
                 recognizer.startListening(intent);
             } catch (Throwable t) {
                 listening = false;
-                emitError("start_failed", t.getMessage() == null ? "تعذّر تشغيل الميكروفون" : t.getMessage());
+                emitError("start_failed", "تعذّر بدء الاستماع الصوتي");
             }
         });
     }
@@ -148,8 +145,8 @@ public class SpeechBridge {
     }
 
     @JavascriptInterface
-    public void abort() {
-        mainHandler.post(() -> stopInternal(false));
+    public void cancel() {
+        mainHandler.post(() -> stopInternal(true));
     }
 
     @JavascriptInterface
@@ -157,21 +154,18 @@ public class SpeechBridge {
         return listening;
     }
 
-    @JavascriptInterface
-    public String getLanguage() {
-        return lastLang;
-    }
-
-    private void stopInternal(boolean silent) {
+    private void stopInternal(boolean cancel) {
         listening = false;
-        if (recognizer != null) {
-            try { recognizer.stopListening(); } catch (Throwable ignored) {}
-            try { recognizer.cancel(); } catch (Throwable ignored) {}
-            try { recognizer.destroy(); } catch (Throwable ignored) {}
-            recognizer = null;
-        }
-        if (!silent) {
-            emitEvent("stop", "");
+        SpeechRecognizer r = recognizer;
+        recognizer = null;
+        if (r != null) {
+            try {
+                if (cancel) r.cancel();
+                else r.stopListening();
+            } catch (Throwable ignored) {}
+            try {
+                r.destroy();
+            } catch (Throwable ignored) {}
         }
     }
 
@@ -181,15 +175,26 @@ public class SpeechBridge {
         if (matches == null || matches.isEmpty()) return;
         try {
             JSONArray arr = new JSONArray();
-            for (String m : matches) {
-                if (m != null) arr.put(m);
+            for (String s : matches) {
+                if (s != null && !s.trim().isEmpty()) arr.put(s.trim());
             }
+            if (arr.length() == 0) return;
             JSONObject payload = new JSONObject();
-            payload.put("transcript", matches.get(0));
             payload.put("isFinal", isFinal);
+            payload.put("lang", lastLang);
+            payload.put("transcript", arr.getString(0));
             payload.put("alternatives", arr);
-            String js = "window.dispatchEvent(new CustomEvent('noorSpeechResult', { detail: " + payload.toString() + " }));";
-            evalJs(js);
+            evalJs("window.__noorSpeechResult&&window.__noorSpeechResult(" + JSONObject.quote(payload.toString()) + ")");
+        } catch (Throwable ignored) {}
+    }
+
+    private void emitEvent(String type, String message) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("type", type);
+            payload.put("lang", lastLang);
+            payload.put("message", message);
+            evalJs("window.__noorSpeechEvent&&window.__noorSpeechEvent(" + JSONObject.quote(payload.toString()) + ")");
         } catch (Throwable ignored) {}
     }
 
@@ -197,27 +202,17 @@ public class SpeechBridge {
         try {
             JSONObject payload = new JSONObject();
             payload.put("code", code);
+            payload.put("lang", lastLang);
             payload.put("message", message);
-            String js = "window.dispatchEvent(new CustomEvent('noorSpeechError', { detail: " + payload.toString() + " }));";
-            evalJs(js);
+            evalJs("window.__noorSpeechError&&window.__noorSpeechError(" + JSONObject.quote(payload.toString()) + ")");
         } catch (Throwable ignored) {}
     }
 
-    private void emitEvent(String type, String value) {
-        try {
-            JSONObject payload = new JSONObject();
-            payload.put("type", type);
-            payload.put("value", value);
-            String js = "window.dispatchEvent(new CustomEvent('noorSpeechState', { detail: " + payload.toString() + " }));";
-            evalJs(js);
-        } catch (Throwable ignored) {}
-    }
-
-    private void evalJs(final String script) {
+    private void evalJs(final String js) {
         if (webView == null) return;
         mainHandler.post(() -> {
             try {
-                webView.evaluateJavascript(script, null);
+                webView.evaluateJavascript(js, null);
             } catch (Throwable ignored) {}
         });
     }
@@ -228,12 +223,12 @@ public class SpeechBridge {
             case SpeechRecognizer.ERROR_CLIENT: return "client";
             case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: return "permission";
             case SpeechRecognizer.ERROR_NETWORK: return "network";
-            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: return "network_timeout";
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: return "timeout";
             case SpeechRecognizer.ERROR_NO_MATCH: return "no_match";
             case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: return "busy";
             case SpeechRecognizer.ERROR_SERVER: return "server";
             case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: return "speech_timeout";
-            default: return "unknown_" + err;
+            default: return "unknown";
         }
     }
 }
