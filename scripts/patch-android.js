@@ -68,42 +68,23 @@ if (fs.existsSync(vg)) {
   fs.writeFileSync(vg, v);
 }
 
-function resolveVersion() {
-  let versionName = '10.9.4';
-  let versionCode = 100904;
-  if (fs.existsSync('version.json')) {
-    try {
-      const vj = JSON.parse(fs.readFileSync('version.json', 'utf8'));
-      if (vj.version) versionName = String(vj.version).replace(/^v/, '');
-      if (vj.versionCode) versionCode = Number(vj.versionCode);
-    } catch (_) {}
-  }
-  const envRef = process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || '';
-  const envVer = envRef.replace(/^v/, '');
-  if (/^\d+\.\d+\.\d+$/.test(envVer)) {
-    const [maj, min, pat] = envVer.split('.').map(Number);
-    versionName = envVer;
-    versionCode = maj * 10000 + min * 100 + pat;
-  }
-  return { versionName, versionCode };
-}
-
+// ===== رقم الإصدار المعتمد (يظهر في معلومات التطبيق) =====
 {
-  const { versionName, versionCode } = resolveVersion();
   const bg = 'android/app/build.gradle';
   let g = fs.readFileSync(bg, 'utf8');
   g = g
-    .replace(/versionCode\s+\d+/, `versionCode ${versionCode}`)
-    .replace(/versionName\s+"[^"]*"/, `versionName "${versionName}"`);
+    .replace(/versionCode\s+\d+/, 'versionCode 100904')
+    .replace(/versionName\s+"[^"]*"/, 'versionName "10.9.4"');
   fs.writeFileSync(bg, g);
-  if (!new RegExp(`versionName "${versionName.replace(/\./g, '\\.')}"`).test(g) || !new RegExp(`versionCode\\s+${versionCode}`).test(g)) {
+  if (!/versionName "10\.9\.4"/.test(g) || !/versionCode 100904/.test(g)) {
     throw new Error('تعذّر ضبط رقم الإصدار في build.gradle');
   }
-  console.log(`android version -> ${versionName} (${versionCode})`);
+  console.log('android version -> 10.9.4 (100904)');
 }
 
 console.log('android patched');
 
+// ===== الطبقة الأصلية: الأذان والتذكيرات في الخلفية =====
 {
   const src = 'native/android';
   const dst = 'android/app/src/main/java/com/noor/islam';
@@ -150,6 +131,7 @@ console.log('android patched');
     );
   }
 
+  // ===== تحديث التطبيق من داخله: إذن التثبيت + FileProvider =====
   if (!m.includes('REQUEST_INSTALL_PACKAGES') && m.includes('</manifest>')) {
     m = m.replace(
       '</manifest>',
@@ -157,6 +139,7 @@ console.log('android patched');
     );
   }
 
+  // إزالة أي تعريف سابق متعارض لـ FileProvider خاص بالتحديث قبل الإضافة
   m = m.replace(
     /\s*<provider[^>]*FileProvider[^>]*(?:\/>|>[\s\S]*?<\/provider>)/g,
     (match) => (match.includes('noorfp') ? '' : match)
@@ -166,7 +149,7 @@ console.log('android patched');
   if (m.includes('</application>')) {
     m = m.replace(
       '</application>',
-      `    <provider android:name="androidx.core.content.FileProvider" android:authorities="${fpAuthority}" android:exported="false" android:grantUriPermissions="true">` +
+      `    <provider android:name=".NoorFileProvider" android:authorities="${fpAuthority}" android:exported="false" android:grantUriPermissions="true">` +
         `<meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/noor_file_paths" /></provider>\n</application>`
     );
   }
@@ -177,6 +160,7 @@ console.log('android patched');
     '<?xml version="1.0" encoding="utf-8"?>\n<paths><external-files-path name="updates" path="updates/" /></paths>\n'
   );
 
+  // 10.8.8: كتلة <queries> واحدة فقط — تُدمج الاستعلامات الناقصة داخل الكتلة الموجودة بدل إنشاء كتلة جديدة
   {
     const wanted = [
       ['RecognitionService', '        <intent><action android:name="android.speech.RecognitionService" /></intent>'],
@@ -193,11 +177,13 @@ console.log('android patched');
 
   fs.writeFileSync(mf, m);
 
+  // 10.8.8: فحص نهائي — أي تكرار في المانيفست يوقف البناء بدل أن يفشل لاحقاً في Gradle
   {
     const count = (re) => (m.match(re) || []).length;
     const checks = [
       ['<queries> blocks', count(/<queries>/g), 1],
       ['noorfp providers', count(/android:authorities="com\.noor\.islam\.noorfp"/g), 1],
+      ['NoorFileProvider', count(/android:name="\.NoorFileProvider"/g), 1],
       ['AlarmReceiver', count(/android:name="\.AlarmReceiver"/g), 1],
       ['BootReceiver', count(/android:name="\.BootReceiver"/g), 1],
       ['AudioService', count(/android:name="\.AudioService"/g), 1],
