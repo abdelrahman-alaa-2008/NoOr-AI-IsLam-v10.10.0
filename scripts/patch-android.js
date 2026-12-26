@@ -68,17 +68,38 @@ if (fs.existsSync(vg)) {
   fs.writeFileSync(vg, v);
 }
 
+function resolveVersion() {
+  let versionName = '10.9.4';
+  let versionCode = 100904;
+  if (fs.existsSync('version.json')) {
+    try {
+      const vj = JSON.parse(fs.readFileSync('version.json', 'utf8'));
+      if (vj.version) versionName = String(vj.version).replace(/^v/, '');
+      if (vj.versionCode) versionCode = Number(vj.versionCode);
+    } catch (_) {}
+  }
+  const envRef = process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || '';
+  const envVer = envRef.replace(/^v/, '');
+  if (/^\d+\.\d+\.\d+$/.test(envVer)) {
+    const [maj, min, pat] = envVer.split('.').map(Number);
+    versionName = envVer;
+    versionCode = maj * 10000 + min * 100 + pat;
+  }
+  return { versionName, versionCode };
+}
+
 {
+  const { versionName, versionCode } = resolveVersion();
   const bg = 'android/app/build.gradle';
   let g = fs.readFileSync(bg, 'utf8');
   g = g
-    .replace(/versionCode\s+\d+/, 'versionCode 100904')
-    .replace(/versionName\s+"[^"]*"/, 'versionName "10.9.4"');
+    .replace(/versionCode\s+\d+/, `versionCode ${versionCode}`)
+    .replace(/versionName\s+"[^"]*"/, `versionName "${versionName}"`);
   fs.writeFileSync(bg, g);
-  if (!/versionName "10\.9\.4"/.test(g) || !/versionCode 100904/.test(g)) {
+  if (!new RegExp(`versionName "${versionName.replace(/\./g, '\\.')}"`).test(g) || !new RegExp(`versionCode\\s+${versionCode}`).test(g)) {
     throw new Error('تعذّر ضبط رقم الإصدار في build.gradle');
   }
-  console.log('android version -> 10.9.4 (100904)');
+  console.log(`android version -> ${versionName} (${versionCode})`);
 }
 
 console.log('android patched');
