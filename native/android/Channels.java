@@ -11,7 +11,6 @@ final class Channels {
     static final String PRE = "noor_pre_v2";
     static final String SALAWAT = "noor_salawat_v2";
     static final String FALLBACK = "noor_fallback_v2";
-
     static final String UPDATE = "noor_update_v1";
 
     private Channels() {}
@@ -19,8 +18,9 @@ final class Channels {
     static void ensure(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        // 10.9.4: قنوات v2 بأهمية عالية (القنوات القديمة بأهمية افتراضية يحتفظ النظام بإعدادها فتُحذف)
-        for (String old : new String[]{"noor_adhan", "noor_pre", "noor_salawat", "noor_fallback"}) { try { nm.deleteNotificationChannel(old); } catch (Exception ignored) {} }
+        for (String old : new String[]{"noor_adhan", "noor_pre", "noor_salawat", "noor_fallback"}) {
+            try { nm.deleteNotificationChannel(old); } catch (Exception ignored) {}
+        }
         make(nm, ADHAN, "الأذان", "إشعار وقت الأذان وتشغيل صوته", true);
         make(nm, PRE, "التذكير قبل الأذان", "تنبيه قبل موعد الأذان بعشر دقائق", false);
         NotificationChannel fb = new NotificationChannel(FALLBACK, "تنبيهات احتياطية", NotificationManager.IMPORTANCE_HIGH);
@@ -38,7 +38,7 @@ final class Channels {
         ch.setDescription(desc);
         ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
         ch.enableVibration(!silent);
-        if (silent) ch.setSound(null, null); // الصوت يُشغَّل من خدمة الصوت نفسها
+        if (silent) ch.setSound(null, null);
         nm.createNotificationChannel(ch);
     }
 
