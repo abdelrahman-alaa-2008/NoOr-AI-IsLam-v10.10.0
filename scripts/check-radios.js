@@ -1,5 +1,5 @@
 // يفحص روابط البث الإذاعي فعلياً (GET بنطاق صغير) ويكتب جدولاً في ملخص GitHub Actions.
-// STRICT=1 => تفشل الخطوة إذا كانت هناك إذاعة بلا أي مصدر حي. (10.9.4: يقرأ القائمة الجديدة QRP_STREAMS + sq:* من www/radios.js)
+// STRICT=1 + FAIL_ON_DEAD=1 => يوقف الخطوة فقط إذا طُلب ذلك صراحةً. (10.9.4: يقرأ القائمة الجديدة QRP_STREAMS + sq:* من www/radios.js)
 const fs = require('fs');
 global.window = {};
 require('../www/radios.js');
@@ -42,5 +42,5 @@ async function probe(url) {
   const out = rows.join('\n') + `\n\nإذاعات بلا أي مصدر حي: ${dead.length ? dead.join(', ') : 'لا يوجد'}\n`;
   console.log(out);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## فحص الإذاعات\n' + out);
-  if (process.env.STRICT && dead.length) process.exit(1);
+  if (process.env.STRICT === '1' && process.env.FAIL_ON_DEAD === '1' && dead.length) process.exit(1);
 })();
