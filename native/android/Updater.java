@@ -208,7 +208,7 @@ final class Updater {
                     try {
                         if (attempt > 1) Thread.sleep(Math.min(8000L, 1500L * attempt));
                         downloadResumable(a, url, tempOut);
-                        downloadedOk = isValidApk(a, tempOut);
+                        downloadedOk = hasZipHeader(tempOut) && isValidApk(a, tempOut);
                         if (!downloadedOk) deleteIfExists(tempOut);
                     } catch (Throwable attemptErr) {
                         android.util.Log.w("noor", "download attempt " + attempt + " failed", attemptErr);
@@ -402,6 +402,17 @@ final class Updater {
         }
     }
 
+    private static boolean hasZipHeader(File f) {
+        if (f == null || !f.exists() || f.length() < 4) return false;
+        try (InputStream in = new FileInputStream(f)) {
+            byte[] h = new byte[4];
+            if (in.read(h) != 4) return false;
+            return h[0] == 'P' && h[1] == 'K' && (h[2] == 3 || h[2] == 5 || h[2] == 7);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static boolean isValidApk(Activity a, File f) {
         try {
             if (f == null || !f.exists() || f.length() < 1_000_000) return false;
@@ -463,7 +474,8 @@ final class Updater {
         if (Build.VERSION.SDK_INT >= 28) flags |= PackageManager.GET_SIGNING_CERTIFICATES;
         PackageManager pm = c.getPackageManager();
         Set<String> fresh = signers(pm.getPackageArchiveInfo(apk.getAbsolutePath(), flags));
-        return fresh.isEmpty() || fresh.equals(signers(pm.getPackageInfo(c.getPackageName(), flags)));
+        Set<String> current = signers(pm.getPackageInfo(c.getPackageName(), flags));
+        return !fresh.isEmpty() && !current.isEmpty() && fresh.equals(current);
     }
 
     private static void deleteIfExists(File f) {
