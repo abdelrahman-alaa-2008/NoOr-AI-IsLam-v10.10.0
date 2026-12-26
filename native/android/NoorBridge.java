@@ -33,6 +33,7 @@ public class NoorBridge {
 
     NoorBridge(Activity a) { act = a; ctx = a.getApplicationContext(); }
 
+    /* ---------- AndroidAdhan ---------- */
     public static class Adhan {
         private final NoorBridge b;
         Adhan(NoorBridge b) { this.b = b; }
@@ -99,6 +100,7 @@ public class NoorBridge {
         }
     }
 
+    /* ---------- AndroidNative ---------- */
     public static class Nat {
         private final NoorBridge b;
         Nat(NoorBridge b) { this.b = b; }
@@ -120,10 +122,11 @@ public class NoorBridge {
             b.ctx.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).edit().putInt("pre_min", Math.max(1, Math.min(60, mins))).apply();
         }
 
-        @JavascriptInterface public void updateWidget(String json) { }
+        @JavascriptInterface public void updateWidget(String json) { /* لا يوجد ودجت */ }
 
         @JavascriptInterface public void requestAllPerms() { b.act.runOnUiThread(() -> b.askPermissions(true)); }
 
+        /* حالة الصلاحيات (لمركز الصلاحيات) */
         @JavascriptInterface public boolean hasNotificationPermission() {
             try { return NotificationManagerCompat.from(b.ctx).areNotificationsEnabled(); } catch (Exception e) { return true; }
         }
@@ -143,6 +146,7 @@ public class NoorBridge {
             try { return ((ActivityManager) b.ctx.getSystemService(Context.ACTIVITY_SERVICE)).isBackgroundRestricted(); } catch (Exception e) { return false; }
         }
 
+        /* طلب الصلاحيات */
         @JavascriptInterface public void requestNotificationPermission() {
             b.act.runOnUiThread(() -> {
                 try {
@@ -168,6 +172,7 @@ public class NoorBridge {
         }
         @JavascriptInterface public String deviceBrand() { return (Build.MANUFACTURER == null ? "" : Build.MANUFACTURER).toLowerCase(java.util.Locale.ROOT); }
 
+        /** يفتح شاشة «التشغيل التلقائي / الحماية من الإغلاق» الخاصة بالشركة المصنّعة (شاومي، هواوي، أوبو، فيفو، سامسونج...). */
         @JavascriptInterface public boolean openAutoStart() {
             final String[][] targets = {
                 {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
@@ -208,6 +213,7 @@ public class NoorBridge {
         @JavascriptInterface public void installUpdate(String url) { Updater.start(b.act, url); }
         @JavascriptInterface public boolean canInstallPackages() { return Updater.canInstall(b.act); }
 
+        /* تنزيل سورة كاملة من جهة النظام */
         private final java.util.concurrent.ConcurrentHashMap<Integer, double[]> dls = new java.util.concurrent.ConcurrentHashMap<>();
         private final java.util.concurrent.atomic.AtomicInteger dlSeq = new java.util.concurrent.atomic.AtomicInteger(0);
 
@@ -298,6 +304,7 @@ public class NoorBridge {
 
         @JavascriptInterface public void cancelDownload(int id) { double[] st = dls.get(id); if (st != null) st[0] = 3; }
 
+        /* حفظ ملف كبير في التنزيلات على دفعات */
         private final java.util.HashMap<Integer, Object[]> saves = new java.util.HashMap<>();
         private int saveSeq = 0;
 
