@@ -1,7 +1,6 @@
 package com.noor.islam;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -44,10 +43,8 @@ public class AudioService extends Service {
         stopPlayer();
         int res = sound == null ? 0 : getResources().getIdentifier(sound, "raw", getPackageName());
         java.io.File own = new java.io.File(getFilesDir(), sound + ".mp3");
-        // النداء المسجّل بصوت بشري يسبق الأذان، ثم يبدأ الأذان بعد انتهائه
         java.io.File intro = adhan ? sayFile(this, "now", name) : null;
         if (res == 0 && !own.exists()) {
-            // الملف المطلوب غير موجود (مثلاً صوت مخصص حُذف): نستخدم صوتاً مدمجاً بدل أن يمرّ الموعد بصمت
             String fb = adhan ? "refaat" : "pre".equals(kind) ? "pre_reminder" : "salawat_n";
             res = getResources().getIdentifier(fb, "raw", getPackageName());
             if (res == 0) { stopAll(); return START_NOT_STICKY; }
@@ -104,19 +101,19 @@ public class AudioService extends Service {
     }
 
     private void playMain(AudioAttributes attrs, int res, java.io.File own) throws Exception {
-            mp = new MediaPlayer();
-            mp.setAudioAttributes(attrs);
-            if (res == 0) {
-                mp.setDataSource(own.getAbsolutePath());
-            } else {
-                AssetFileDescriptor afd = getResources().openRawResourceFd(res);
+        mp = new MediaPlayer();
+        mp.setAudioAttributes(attrs);
+        if (res == 0) {
+            mp.setDataSource(own.getAbsolutePath());
+        } else {
+            AssetFileDescriptor afd = getResources().openRawResourceFd(res);
             mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             afd.close();
-            }
-            mp.setOnCompletionListener(m -> stopAll());
-            mp.setOnErrorListener((m, w, e) -> { stopAll(); return true; });
-            mp.prepare();
-            mp.start();
+        }
+        mp.setOnCompletionListener(m -> stopAll());
+        mp.setOnErrorListener((m, w, e) -> { stopAll(); return true; });
+        mp.prepare();
+        mp.start();
     }
 
     private void startFg(String kind, boolean adhan, String name) {
