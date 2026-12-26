@@ -1,26 +1,9 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-VERSION_NAME="10.9.3"
-VERSION_CODE="100903"
+#!/bin/bash
+set -e
 
 PL="ios/App/App/Info.plist"
 PBX="ios/App/App.xcodeproj/project.pbxproj"
-
-pb() {
-  if [ -f "$PL" ] && [ -x /usr/libexec/PlistBuddy ]; then
-    /usr/libexec/PlistBuddy -c "$1" "$PL" >/dev/null 2>&1 || true
-  fi
-}
-
-sed_inplace() {
-  local expr="$1" file="$2"
-  if sed --version >/dev/null 2>&1; then
-    sed -i "$expr" "$file"
-  else
-    sed -i '' "$expr" "$file"
-  fi
-}
+pb() { /usr/libexec/PlistBuddy -c "$1" "$PL" 2>/dev/null || true; }
 
 pb "Add :NSMicrophoneUsageDescription string للبحث الصوتي والتسجيل"
 pb "Add :NSCameraUsageDescription string للكاميرا"
@@ -38,22 +21,20 @@ pb "Set :CFBundleIconName AppIcon"
 pb "Add :CFBundleIconName string AppIcon"
 
 if [ -f "$PBX" ]; then
-  sed_inplace 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' "$PBX"
-  sed_inplace "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = ${VERSION_NAME};/g" "$PBX"
-  sed_inplace "s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = ${VERSION_CODE};/g" "$PBX"
-  sed_inplace 's/ASSETCATALOG_COMPILER_APPICON_NAME = [^;]*;/ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/g' "$PBX"
+  sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' "$PBX"
+  sed -i '' 's/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = 10.9.4;/g' "$PBX"
+  sed -i '' 's/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = 100904;/g' "$PBX"
+  sed -i '' 's/ASSETCATALOG_COMPILER_APPICON_NAME = [^;]*;/ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/g' "$PBX"
 fi
 
 if [ -f "ios/App/Podfile" ]; then
-  sed_inplace "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/g" "ios/App/Podfile"
+  sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/g" "ios/App/Podfile"
 fi
 
-pb "Set :CFBundleShortVersionString ${VERSION_NAME}"
-pb "Add :CFBundleShortVersionString string ${VERSION_NAME}"
-pb "Set :CFBundleVersion ${VERSION_CODE}"
-pb "Add :CFBundleVersion string ${VERSION_CODE}"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 10.9.4" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 10.9.4" "$PL"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion 100904" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string 100904" "$PL"
 
-echo "ios version -> ${VERSION_NAME} (${VERSION_CODE})"
+echo "ios version -> 10.9.4 (100904)"
 echo "ios patched"
 
 if [ -f "native/sounds/salamat.wav" ]; then

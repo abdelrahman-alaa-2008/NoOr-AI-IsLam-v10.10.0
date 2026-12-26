@@ -84,6 +84,9 @@ public class MainActivity extends BridgeActivity {
             try { Scheduler.rescheduleAll(getApplicationContext()); } catch (Throwable t) { Log.w(TAG, "reschedule", t); }
         }, "noor-reschedule").start();
 
+        Updater.checkAsync(this, null);
+        handleUpdateIntent(getIntent());
+
         ui.postDelayed(() -> {
             if (isFinishing() || noor == null) return;
             try { noor.askPermissions(false); } catch (Throwable t) { Log.w(TAG, "perms", t); }
@@ -97,6 +100,18 @@ public class MainActivity extends BridgeActivity {
                 noor.askPermissions(true);
             } catch (Throwable t) { Log.w(TAG, "perms2", t); }
         }, 12000);
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        handleUpdateIntent(intent);
+    }
+
+    private void handleUpdateIntent(android.content.Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(Updater.EXTRA_UPDATE, false)) return;
+        intent.removeExtra(Updater.EXTRA_UPDATE);
+        ui.postDelayed(() -> { if (!isFinishing()) Updater.startLatest(this); }, 1500);
     }
 
     private boolean openExternal(android.net.Uri u) {

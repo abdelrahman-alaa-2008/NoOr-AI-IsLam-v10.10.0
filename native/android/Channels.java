@@ -12,12 +12,14 @@ final class Channels {
     static final String SALAWAT = "noor_salawat_v2";
     static final String FALLBACK = "noor_fallback_v2";
 
+    static final String UPDATE = "noor_update_v1";
+
     private Channels() {}
 
     static void ensure(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        // 10.9.3: قنوات v2 بأهمية عالية (القنوات القديمة بأهمية افتراضية يحتفظ النظام بإعدادها فتُحذف)
+        // 10.9.4: قنوات v2 بأهمية عالية (القنوات القديمة بأهمية افتراضية يحتفظ النظام بإعدادها فتُحذف)
         for (String old : new String[]{"noor_adhan", "noor_pre", "noor_salawat", "noor_fallback"}) { try { nm.deleteNotificationChannel(old); } catch (Exception ignored) {} }
         make(nm, ADHAN, "الأذان", "إشعار وقت الأذان وتشغيل صوته", true);
         make(nm, PRE, "التذكير قبل الأذان", "تنبيه قبل موعد الأذان بعشر دقائق", false);
@@ -25,6 +27,9 @@ final class Channels {
         fb.setDescription("تظهر فقط إذا منع النظام تشغيل الصوت من الخلفية");
         fb.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(fb);
+        NotificationChannel up = new NotificationChannel(UPDATE, "تحديثات التطبيق", NotificationManager.IMPORTANCE_DEFAULT);
+        up.setDescription("تنبيه عند توفر إصدار جديد");
+        nm.createNotificationChannel(up);
         make(nm, SALAWAT, "الصلاة على النبي ﷺ", "تذكير الصلاة على النبي في فترات منتظمة", true);
     }
 

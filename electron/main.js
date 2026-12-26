@@ -27,6 +27,7 @@ app.whenReady().then(() => {
     cb({ responseHeaders: h });
   });
   createWindow();
+  require('./updater')(() => win);
   try {
     tray = new Tray(path.join(__dirname, '..', 'build', 'icon.png'));
     tray.setToolTip('نور الإسلام');

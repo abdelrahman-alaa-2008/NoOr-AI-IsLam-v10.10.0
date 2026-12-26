@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (e.g. v10.9.3)'
+        description: 'Release tag to publish (e.g. v10.9.4)'
         required: false
-        default: 'v10.9.3'
+        default: 'v10.9.4'
 
 permissions:
   contents: write
@@ -48,7 +48,7 @@ jobs:
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > ~/.android/release.keystore
             echo "fixed keystore restored"
-          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          elif [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             echo "::error::KEYSTORE_BASE64 secret is missing - refusing to publish a release with a random signature (updates would fail to install)"
             exit 1
           else
@@ -80,11 +80,7 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs Noor-Islam-Android.apk | tee verify.txt
           "$BUILD_TOOLS/aapt" dump badging Noor-Islam-Android.apk | head -1 | tee badging.txt
           grep -q "name='com.noor.islam'" badging.txt
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_tag }}" ]; then
-            TAG_REF="${{ inputs.release_tag }}"
-          else
-            TAG_REF="${GITHUB_REF_NAME:-v10.9.3}"
-          fi
+          TAG_REF="${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}"
           TAG_VER="${TAG_REF#v}"
           if [[ "$TAG_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             IFS='.' read -r MAJ MIN PAT <<< "$TAG_VER"
@@ -92,12 +88,16 @@ jobs:
             grep -q "versionName='${TAG_VER}'" badging.txt
             grep -q "versionCode='${EXPECTED_CODE}'" badging.txt
           else
-            grep -q "versionCode='100903'" badging.txt
-            grep -q "versionName='10.9.3'" badging.txt
+            grep -q "versionCode='100904'" badging.txt
+            grep -q "versionName='10.9.4'" badging.txt
           fi
           grep -q "certificate SHA-256" verify.txt
           echo "### APK" >> "$GITHUB_STEP_SUMMARY"
           { cat badging.txt; grep -E "Verified using|certificate SHA-256" verify.txt; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check reciter servers (report only)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node scripts/check-reciters.js
       - name: Check radio streams (real probe, non-blocking report)
         continue-on-error: true
         timeout-minutes: 5
@@ -171,6 +171,7 @@ jobs:
           name: windows-dist
           path: dist/*.exe
 
+  # 10.9.4: نشر الأندرويد (APK) فور نجاحه — لا ينتظر iOS ولا Windows، فلا يتعطل الإصدار لو تأخر أحدهما أو علق.
   release:
     if: ${{ !cancelled() && needs.android.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
     needs: [android]
@@ -187,7 +188,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.3') }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.4') }}
         run: |
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" out/* -R "$REPO" --clobber
@@ -195,6 +196,7 @@ jobs:
             gh release create "$RELEASE_TAG" out/* -R "$REPO" --title "$RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
           fi
 
+  # يُضاف iOS/Windows إلى نفس الـ Release متى انتهيا (إن نجحا)، دون أن يعطّلا شيئاً.
   release-extras:
     if: ${{ !cancelled() && needs.release.result == 'success' && (needs.ios.result == 'success' || needs.windows.result == 'success') }}
     needs: [release, ios, windows]
@@ -219,7 +221,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.3') }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.4') }}
         run: |
           if ls out/* >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" out/* -R "$REPO" --clobber

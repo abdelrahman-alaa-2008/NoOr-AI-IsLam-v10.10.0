@@ -1,17 +1,12 @@
 // يفحص روابط البث الإذاعي فعلياً (GET بنطاق صغير) ويكتب جدولاً في ملخص GitHub Actions.
-// STRICT=1 => تفشل الخطوة إذا كانت هناك إذاعة بلا أي مصدر حي. (10.9.3: يقرأ القائمة الجديدة QRP_STREAMS + sq:* من www/index.html)
+// STRICT=1 => تفشل الخطوة إذا كانت هناك إذاعة بلا أي مصدر حي. (10.9.4: يقرأ القائمة الجديدة QRP_STREAMS + sq:* من www/radios.js)
 const fs = require('fs');
-const html = fs.readFileSync('www/index.html', 'utf8');
+global.window = {};
+require('../www/radios.js');
+const R = window.NOOR_RADIOS;
 const stations = new Map();
-const qs = html.match(/const QRP_STREAMS = \{([\s\S]*?)\n\s*\};/);
-if (qs) {
-  for (const k of ['cairo', 'saudi', 'algeria']) {
-    const mm = qs[1].match(new RegExp(k + ':\\s*\\[([^\\]]*)\\]'));
-    if (mm) stations.set('QRP_' + k.toUpperCase(), [...mm[1].matchAll(/'(https?:[^']+)'/g)].map((x) => x[1]));
-  }
-}
-stations.set('RUQYAH (qurango)', ['https://qurango.net/radio/roqiah', 'https://backup.qurango.net/radio/roqiah']);
-const sqs = [...html.matchAll(/SQ\('(Radio-Quran-[A-Za-z0-9]+)'\)/g)].map((m) => m[1]);
+for (const k of Object.keys(R.streams)) stations.set('QRP_' + k.toUpperCase(), R.streams[k]);
+const sqs = R.stations.filter((s) => s[1].startsWith('sq:')).map((s) => s[1].slice(3));
 async function sqResolve(slug) {
   try {
     const r = await fetch('https://surahquran.com/' + slug + '.html', { headers: { 'User-Agent': 'Mozilla/5.0' } });

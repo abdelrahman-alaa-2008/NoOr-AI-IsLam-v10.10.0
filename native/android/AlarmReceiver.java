@@ -15,6 +15,10 @@ import androidx.core.content.ContextCompat;
 public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
+        if ("watchdog".equals(intent.getStringExtra("kind"))) {
+            final PendingResult pending = goAsync();
+            Updater.checkAsync(c, pending::finish); // فحص خفيف كل 6 ساعات
+        }
         try { handle(c, intent); } catch (Throwable t) { android.util.Log.w("noor", "alarm", t); }
     }
 
