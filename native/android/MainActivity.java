@@ -16,7 +16,6 @@ public class MainActivity extends BridgeActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private NoorBridge noor;
 
-    /** زر الرجوع / سحب الرجوع: يرجع خطوة داخل التطبيق (JS: window.__noorBack) ولا يُغلق التطبيق إلا من الرئيسية بضغطتين. */
     private final OnBackPressedCallback noorBack = new OnBackPressedCallback(true) {
         @Override
         public void handleOnBackPressed() {
@@ -28,7 +27,6 @@ public class MainActivity extends BridgeActivity {
                     String v = value == null ? "" : value.replace("\"", "");
                     if ("handled".equals(v) || "confirm".equals(v)) return;
                     if ("exit".equals(v)) { moveTaskToBack(true); return; }
-                    // الصفحة لم تجهز بعد: نرجع في سجل المتصفح إن وُجد وإلا نخرج للخلفية
                     if (wv.canGoBack()) wv.goBack(); else moveTaskToBack(true);
                 });
             } catch (Throwable t) {
