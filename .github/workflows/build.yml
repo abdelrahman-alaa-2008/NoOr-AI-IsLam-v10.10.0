@@ -54,16 +54,22 @@ jobs:
           else
             echo "::warning::KEYSTORE_BASE64 secret is missing - the APK signature will change on every build"
           fi
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Build Android release APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Sign and align APK with fixed release keystore
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$UNSIGNED_APK" ]; then
+            echo "::error::Release APK not found"
+            exit 1
+          fi
           if [ -f ~/.android/release.keystore ]; then
-            BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
-            "$BUILD_TOOLS/zipalign" -p -f 4 android/app/build/outputs/apk/debug/app-debug.apk aligned.apk
+            "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" aligned.apk
             "$BUILD_TOOLS/apksigner" sign \
               --ks ~/.android/release.keystore \
               --ks-key-alias "$KEY_ALIAS" \
@@ -72,7 +78,7 @@ jobs:
               --out Noor-Islam-Android.apk \
               aligned.apk
           else
-            cp android/app/build/outputs/apk/debug/app-debug.apk Noor-Islam-Android.apk
+            cp "$UNSIGNED_APK" Noor-Islam-Android.apk
           fi
       - name: Verify APK (signature, package, versionCode)
         run: |
