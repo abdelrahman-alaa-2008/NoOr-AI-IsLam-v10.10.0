@@ -13,21 +13,19 @@ import org.json.JSONObject;
 /** يجدول تنبيهات الأذان والتذكيرات عبر AlarmManager حتى تعمل والتطبيق مغلق. */
 final class Scheduler {
     static final String PREFS = "noor_native";
-    static final int PRE_MINUTES = 10;           // القيمة الافتراضية لتنبيه ما قبل الأذان
+    static final int PRE_MINUTES = 10;
     static int preMinutes(Context c) { return Math.max(1, Math.min(60, c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("pre_min", PRE_MINUTES))); }
-    private static final int ADHAN_BASE = 1000;  // 1000..1999
-    private static final int PRE_BASE = 2000;    // 2000..2999
-    private static final int SALAWAT_CODE = 3000;   // قديم: يُلغى فقط للتوافق مع الإصدارات السابقة
-    private static final int SAL_BASE = 5000;       // 5000..5119 دفعة تنبيهات الصلاة على النبي
+    private static final int ADHAN_BASE = 1000;
+    private static final int PRE_BASE = 2000;
+    private static final int SALAWAT_CODE = 3000;
+    private static final int SAL_BASE = 5000;
     private static final int SAL_MAX = 12;
     private static final int TEST_CODE = 3001;
 
     private Scheduler() {}
 
-    /** نغمة التذكير: ملف رفعه المستخدم إن وُجد، وإلا النغمة المدمجة. */
     static String salSound(Context c) { return new java.io.File(c.getFilesDir(), "salawat_custom.mp3").exists() ? "salawat_custom" : "salawat_n"; }
 
-    /** نغمة تنبيه ما قبل الصلاة: ملف رفعه المستخدم إن وُجد، وإلا النغمة المدمجة. */
     static String preSound(Context c) { return new java.io.File(c.getFilesDir(), "pre_custom.mp3").exists() ? "pre_custom" : "pre_reminder"; }
 
     private static PendingIntent pi(Context c, int code, String kind, String sound, String name) {
@@ -44,14 +42,6 @@ final class Scheduler {
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static void setExact(AlarmManager am, long at, PendingIntent p) {
-        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-        } else {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-        }
-    }
-
     static void scheduleAdhan(Context c, String json) { try { scheduleAdhan0(c, json); } catch (Throwable e) { android.util.Log.w("noor", "scheduleAdhan", e); } }
     private static void scheduleAdhan0(Context c, String json) {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -61,7 +51,7 @@ final class Scheduler {
         try {
             JSONArray arr = new JSONArray(json == null ? "[]" : json);
             long now = System.currentTimeMillis();
-            for (int i = 0; i < arr.length() && i < 150; i++) {   // ٣٠ يوماً × ٥ صلوات؛ كل موعد = تنبيهان، وحد أندرويد 500 تنبيه
+            for (int i = 0; i < arr.length() && i < 150; i++) {
               try {
                 JSONObject o = arr.getJSONObject(i);
                 long at = o.getLong("at");
@@ -90,12 +80,6 @@ final class Scheduler {
         sp.edit().putInt("adhan_n", 0).apply();
     }
 
-    /**
-     * الصلاة على النبي: بدل تنبيه واحد يعيد جدولة نفسه (وتنقطع السلسلة لو فُقد تنبيه واحد)،
-     * نجدول دفعة كاملة مسبقاً (حتى ٤٨ ساعة) على نقاط ثابتة من نقطة بداية محفوظة،
-     * ثم نعيد ملء الدفعة عند كل تنبيه وعند فتح التطبيق وعند الإقلاع وتغيّر الوقت.
-     * وكل تنبيه عبر setAlarmClock فلا يتأخر في Doze ولا يحتاج إذن المنبهات الدقيقة.
-     */
     static void scheduleSalawat(Context c) { try { scheduleSalawat0(c); } catch (Throwable e) { android.util.Log.w("noor", "scheduleSalawat", e); } }
     private static synchronized void scheduleSalawat0(Context c) {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -107,7 +91,7 @@ final class Scheduler {
         long now = System.currentTimeMillis();
         long anchor = sp.getLong("sal_anchor", 0);
         if (anchor <= 0 || anchor > now) { anchor = now; sp.edit().putLong("sal_anchor", anchor).apply(); }
-        long first = anchor + ((now - anchor) / step + 1) * step;     // أول موعد قادم على الشبكة الثابتة
+        long first = anchor + ((now - anchor) / step + 1) * step;
         int count = (int) Math.max(4, Math.min(SAL_MAX, (48L * 60L) / mins));
         for (int i = 0; i < count; i++) {
             long at = first + i * step;
@@ -119,7 +103,7 @@ final class Scheduler {
     private static void cancelSalawat(Context c, AlarmManager am, SharedPreferences sp) {
         int n = Math.max(sp.getInt("sal_n", 0), SAL_MAX);
         for (int i = 0; i < n; i++) am.cancel(pi(c, SAL_BASE + i, "salawat", "", ""));
-        am.cancel(pi(c, SALAWAT_CODE, "salawat", "", ""));   // تنبيه الإصدار القديم إن كان معلّقاً
+        am.cancel(pi(c, SALAWAT_CODE, "salawat", "", ""));
         sp.edit().putInt("sal_n", 0).apply();
     }
 
@@ -128,7 +112,7 @@ final class Scheduler {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         boolean changed = sp.getInt("sal_min", -1) != Math.max(0, mins);
         SharedPreferences.Editor ed = sp.edit().putInt("sal_min", Math.max(0, mins));
-        if (changed) ed.remove("sal_anchor");          // تغيير المدة أو التفعيل يبدأ العدّ من الآن
+        if (changed) ed.remove("sal_anchor");
         ed.apply();
         scheduleSalawat(c);
         scheduleWatchdog(c);
@@ -156,7 +140,6 @@ final class Scheduler {
         scheduleWatchdog(c);
     }
 
-    /** حارس يعيد ملء الجدول كل ٦ ساعات لو انقطعت سلسلة التنبيهات. */
     static void scheduleWatchdog(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 6 * 3600000L, pi(c, 999001, "watchdog", "", ""));
