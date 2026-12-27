@@ -1,12 +1,16 @@
 <!DOCTYPE html>
+<html lang="ar" dir="rtl">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<body style="text-align:center;font-family:sans-serif;padding:40px">
+<h2>نور الإسلام</h2>
+<p>التنزيل هيبدأ دلوقتي. لو ما بدأش، دوس على الزرار.</p>
+<a id="dl" style="font-size:22px" href="https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.6/releases/download/v10.9.7/Noor-Islam-Android.apk">⬇ تحميل التطبيق</a>
+<p><a href="./">صفحة التحميل</a></p>
 <script>
-var site = './';
-var apk = 'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.6/releases/download/v10.9.7/Noor-Islam-Android.apk';
 if (/Android/i.test(navigator.userAgent)) {
-  location.href = apk;
-  setTimeout(function () { location.replace(site); }, 3000);
-} else {
-  location.replace(site);
+  location.href = document.getElementById('dl').href;
 }
 </script>
+</body>
+</html>
