@@ -186,6 +186,27 @@ console.log('android patched');
     }
   }
 
+  // ===== ودجت الصلاة القادمة =====
+  if (!m.includes('.NextPrayerWidget')) {
+    m = m.replace(
+      '</application>',
+      '    <receiver android:name=".NextPrayerWidget" android:exported="true" android:label="الصلاة القادمة">' +
+        '<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>' +
+        '<meta-data android:name="android.appwidget.provider" android:resource="@xml/noor_widget_info" /></receiver>\n</application>'
+    );
+  }
+  fs.mkdirSync('android/app/src/main/res/layout', { recursive: true });
+  fs.writeFileSync(
+    'android/app/src/main/res/layout/noor_widget.xml',
+    '<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/noor_w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="8dp" android:background="#F20B1512">' +
+      '<TextView android:id="@+id/noor_w_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#F3EAD2" android:textSize="14sp" android:gravity="center" />' +
+      '<TextView android:id="@+id/noor_w_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#E9C25A" android:textSize="22sp" android:textStyle="bold" /></LinearLayout>\n'
+  );
+  fs.writeFileSync(
+    'android/app/src/main/res/xml/noor_widget_info.xml',
+    '<?xml version="1.0" encoding="utf-8"?>\n<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="180dp" android:minHeight="70dp" android:updatePeriodMillis="1800000" android:initialLayout="@layout/noor_widget" />\n'
+  );
+
   fs.writeFileSync(mf, m);
 
   // فحص نهائي — أي تكرار في المانيفست يوقف البناء بدل أن يفشل لاحقاً في Gradle

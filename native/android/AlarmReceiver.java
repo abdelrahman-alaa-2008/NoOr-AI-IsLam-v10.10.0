@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat;
 public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
+        NextPrayerWidget.refresh(c);
         if ("watchdog".equals(intent.getStringExtra("kind"))) {
             final PendingResult pending = goAsync();
             Updater.checkAsync(c, pending::finish);

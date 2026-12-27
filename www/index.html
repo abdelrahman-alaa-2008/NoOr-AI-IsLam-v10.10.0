@@ -12479,7 +12479,9 @@ addEventListener('noor-salawat-changed',paintRem);
 /* ---------- القائمة الجانبية ---------- */
 var MENU=[['home','fa-house','الرئيسية'],['prayer','fa-clock','مواقيت الصلاة'],['adhan','fa-mosque','الأذان'],['tafsir','fa-book-open','التفسير'],['quran','fa-microphone-lines','قائمة القراء'],['adhkar','fa-hands-praying','الأذكار'],['habits','fa-list-check','الورد اليومي'],
   ['hadith','fa-scroll','الأحاديث النبوية'],['ruqyah','fa-shield-halved','الرقية الشرعية'],['sebha','fa-circle-dot','السبحة الذكية'],['qibla','fa-compass','اتجاه القبلة'],['names','fa-star-and-crescent','أسماء الله الحسنى'],
-  ['hub','fa-award','مركز المزايا'],['tas','fa-microphone','التسميع الصوتي'],['radio','fa-radio','البث الإذاعي المباشر']];
+  ['hub','fa-award','مركز المزايا'],['tas','fa-microphone','التسميع الصوتي'],['radio','fa-radio','البث الإذاعي المباشر'],
+  ['x-fast','fa-moon','تنبيهات الصيام والسحور'],['x-mosque','fa-location-dot','أقرب مسجد'],['x-qada','fa-clipboard-check','الصلوات الفائتة'],['x-nawawi','fa-book','الأربعين النووية'],
+  ['x-salah','fa-person-praying','دليل الصلاة وسجود السهو'],['x-janaza','fa-hands','أحكام الجنازة'],['x-sira','fa-timeline','السيرة النبوية'],['x-asbab','fa-circle-question','أسباب النزول']];
 function openDrawer(){
   var o=overlay('nv-drawer','','<div class="nv-box" role="dialog" aria-modal="true" aria-label="القائمة الجانبية"><div class="nv-dh"><div class="ic"><i class="fas fa-mosque"></i></div><div><b>نور الإسلام</b><small>المنصة الإيمانية الشاملة</small></div><button type="button" class="nv-x" id="nv-dx" aria-label="إغلاق"><i class="fas fa-xmark"></i></button></div><div class="nv-dl" id="nv-dl"></div></div>');
   var l=$('nv-dl');l.innerHTML='';
@@ -13002,5 +13004,8 @@ header p,header small{font-size:.6rem!important;white-space:nowrap}
 header img{width:36px!important;height:36px!important}
 header button,header .nv-hb{width:32px!important;height:32px!important;min-width:32px!important;padding:0!important;font-size:13px!important;flex:0 0 32px!important}
 header{max-width:100vw}}</style>
+<script src="nawawi40.js"></script>
+<script src="noor-hadith-guides.js"></script>
+<script src="noor-extras.js"></script>
 </body>
 </html>
