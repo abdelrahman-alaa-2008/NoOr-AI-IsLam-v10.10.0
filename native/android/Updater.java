@@ -1,4 +1,4 @@
-// Noor Islam 10.9.4 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا) مع تهدئة سرعة التحميل الداخلي.
+// Noor Islam 10.9.5 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا) مع تهدئة سرعة التحميل الداخلي.
 package com.noor.islam;
 
 import android.app.Activity;

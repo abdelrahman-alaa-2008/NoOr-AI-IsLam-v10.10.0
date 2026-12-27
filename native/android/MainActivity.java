@@ -105,6 +105,14 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
+        if ("com.noor.islam.INSTALL_RESULT".equals(intent.getAction())) {
+            if (intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999)
+                    == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                android.content.Intent confirm = intent.getParcelableExtra(android.content.Intent.EXTRA_INTENT);
+                if (confirm != null) startActivity(confirm);
+            }
+            return;
+        }
         handleUpdateIntent(intent);
     }
 
