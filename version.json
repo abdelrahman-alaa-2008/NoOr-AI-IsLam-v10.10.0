@@ -1,9 +1,9 @@
 {
-  "version": "10.9.4",
-  "latestVersion": "10.9.4",
+  "version": "10.9.5",
+  "latestVersion": "10.9.5",
   "title": "يوجد تحديث",
-  "message": "تحديث 10.9.4: بحث في مقتطفات الشيوخ، إعدادات وقائمة جديدة، تبديل اللغة، وإصلاح فحص التحديثات.",
-  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.9.4/Noor-Islam-Android.apk",
-  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.9.4",
-  "versionCode": 100904
+  "message": "تحديث 10.9.5: إخفاء أزرار الشريط العلوي داخل الأقسام، وإصلاح تثبيت التحديث.",
+  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.9.5/Noor-Islam-Android.apk",
+  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.9.5",
+  "versionCode": 100905
 }
