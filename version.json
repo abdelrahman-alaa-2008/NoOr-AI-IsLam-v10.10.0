@@ -1,9 +1,9 @@
 {
-  "version": "10.9.7",
-  "latestVersion": "10.9.7",
+  "version": "10.9.8",
+  "latestVersion": "10.9.8",
   "title": "يوجد تحديث",
-  "message": "تحديث 10.9.7: إصلاح الإذاعات، وتلاوات كبار القراء، ومزايا جديدة في قائمة المزيد، وودجت الصلاة القادمة.",
-  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.9.7/Noor-Islam-Android.apk",
-  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.9.7",
-  "versionCode": 100907
+  "message": "تحديث 10.9.8: إصلاح ميكروفون التسميع وتسريعه، وحذف صوت التنبيه، وقراء ومقتطفات أكثر، وبوصلة القبلة، ومحتوى أوفى في قائمة المزيد.",
+  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.9.8/Noor-Islam-Android.apk",
+  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.9.8",
+  "versionCode": 100908
 }
