@@ -1,4 +1,4 @@
-// Noor Islam 10.9.4 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا) وسرعة التحميل الداخلي دون تغيير.
+// Noor Islam 10.9.4 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا) مع تهدئة سرعة التحميل الداخلي.
 package com.noor.islam;
 
 import android.app.Activity;
@@ -44,7 +44,9 @@ import java.util.zip.ZipFile;
 /** تنزيل APK التحديث من داخل التطبيق والتحقق من سلامته ثم فتح شاشة التثبيت. */
 final class Updater {
     private static volatile boolean busy = false;
-    private static final int BUFFER_SIZE = 512 * 1024;
+    private static final int BUFFER_SIZE = 64 * 1024;
+    private static final long PACE_BYTES = 2L * 1024 * 1024;
+    private static final long PACE_SLEEP_MS = 15L;
     private static final int CONNECT_TIMEOUT_MS = 30000;
     private static final int READ_TIMEOUT_MS = 60000;
     private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
@@ -360,12 +362,21 @@ final class Updater {
             }
 
             int lastPct = -1;
+            long sincePace = 0L;
             try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(out, append)) {
                 byte[] buf = new byte[BUFFER_SIZE];
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     os.write(buf, 0, n);
                     got += n;
+                    sincePace += n;
+                    if (sincePace >= PACE_BYTES) {
+                        sincePace = 0L;
+                        try { Thread.sleep(PACE_SLEEP_MS); } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
+                    }
                     int pct = total > 0 ? (int) Math.min(99L, (got * 100L) / total) : -1;
                     if (pct > lastPct) {
                         lastPct = pct;
