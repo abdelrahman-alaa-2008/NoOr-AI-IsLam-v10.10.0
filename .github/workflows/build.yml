@@ -86,7 +86,7 @@ jobs:
             echo "::warning::KEYSTORE_BASE64 secret is missing - the APK signature will change on every build"
           fi
       - name: Build Android release APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon --refresh-dependencies=false
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Sign and align APK with fixed release keystore
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
