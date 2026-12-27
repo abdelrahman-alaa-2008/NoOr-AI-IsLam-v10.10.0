@@ -85,6 +85,7 @@ jobs:
           fi
       - name: Verify APK (signature, package, versionCode)
         run: |
+          test -s Noor-Islam-Android.apk
           BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs Noor-Islam-Android.apk | tee verify.txt
           "$BUILD_TOOLS/aapt" dump badging Noor-Islam-Android.apk | head -1 | tee badging.txt
