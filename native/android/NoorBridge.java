@@ -78,7 +78,7 @@ public class NoorBridge {
                 } else {
                     File dir = b.ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                     if (dir == null || (!dir.exists() && !dir.mkdirs())) throw new IllegalStateException("no download dir");
-                    out = new FileOutputStream(new File(dir, name));
+                    out = new File(dir, name);
                 }
 
                 if (out == null) throw new IllegalStateException("null output stream");
@@ -258,7 +258,7 @@ public class NoorBridge {
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(30000);
                 c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent", "NoorIslam/10.9.6");
+                c.setRequestProperty("User-Agent", "NoorIslam/10.9.7");
                 if (c.getResponseCode() / 100 != 2) throw new java.io.IOException("http " + c.getResponseCode());
                 long total = c.getContentLengthLong();
                 InputStream in = new java.io.BufferedInputStream(c.getInputStream(), 65536);
