@@ -78,7 +78,7 @@ public class NoorBridge {
                 } else {
                     File dir = b.ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                     if (dir == null || (!dir.exists() && !dir.mkdirs())) throw new IllegalStateException("no download dir");
-                    out = new File(dir, name);
+                    out = new FileOutputStream(new File(dir, name));
                 }
 
                 if (out == null) throw new IllegalStateException("null output stream");
