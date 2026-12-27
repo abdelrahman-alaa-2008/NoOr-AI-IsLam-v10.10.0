@@ -160,7 +160,7 @@ console.log('android patched');
     '<?xml version="1.0" encoding="utf-8"?>\n<paths><external-files-path name="updates" path="updates/" /></paths>\n'
   );
 
-  // 10.8.8: كتلة <queries> واحدة فقط — تُدمج الاستعلامات الناقصة داخل الكتلة الموجودة بدل إنشاء كتلة جديدة
+  // كتلة <queries> واحدة فقط — تُدمج الاستعلامات الناقصة داخل الكتلة الموجودة بدل إنشاء كتلة جديدة
   {
     const wanted = [
       ['RecognitionService', '        <intent><action android:name="android.speech.RecognitionService" /></intent>'],
@@ -177,7 +177,7 @@ console.log('android patched');
 
   fs.writeFileSync(mf, m);
 
-  // 10.8.8: فحص نهائي — أي تكرار في المانيفست يوقف البناء بدل أن يفشل لاحقاً في Gradle
+  // فحص نهائي — أي تكرار في المانيفست يوقف البناء بدل أن يفشل لاحقاً في Gradle
   {
     const count = (re) => (m.match(re) || []).length;
     const checks = [
