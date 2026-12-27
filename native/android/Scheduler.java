@@ -66,7 +66,6 @@ final class Scheduler {
             }
         } catch (Exception ignored) {}
         sp.edit().putString("adhan_json", json == null ? "[]" : json).putInt("adhan_n", n).apply();
-        NextPrayerWidget.refresh(c);
     }
 
     static void cancelAdhan(Context c) { try { cancelAdhan0(c); } catch (Throwable e) { android.util.Log.w("noor", "cancelAdhan", e); } }
