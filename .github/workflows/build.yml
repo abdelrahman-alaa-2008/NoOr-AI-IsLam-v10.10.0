@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (e.g. v10.9.5)'
+        description: 'Release tag to publish (e.g. v10.9.6)'
         required: false
-        default: 'v10.9.5'
+        default: 'v10.9.6'
 
 permissions:
   contents: write
@@ -126,8 +126,8 @@ jobs:
             grep -q "versionName='${TAG_VER}'" badging.txt
             grep -q "versionCode='${EXPECTED_CODE}'" badging.txt
           else
-            grep -q "versionCode='100905'" badging.txt
-            grep -q "versionName='10.9.5'" badging.txt
+            grep -q "versionCode='100906'" badging.txt
+            grep -q "versionName='10.9.6'" badging.txt
           fi
           grep -q "certificate SHA-256" verify.txt
           echo "### APK" >> "$GITHUB_STEP_SUMMARY"
@@ -225,7 +225,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.5') }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.6') }}
         run: |
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" out/* -R "$REPO" --clobber
@@ -257,7 +257,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.5') }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.6') }}
         run: |
           if ls out/* >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" out/* -R "$REPO" --clobber

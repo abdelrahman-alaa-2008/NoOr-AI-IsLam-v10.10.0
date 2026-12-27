@@ -1,4 +1,4 @@
-// Noor Islam 10.9.5 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا) مع تهدئة سرعة التحميل الداخلي.
+// Noor Islam 10.9.6 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا) مع تهدئة سرعة التحميل الداخلي.
 package com.noor.islam;
 
 import android.app.Activity;
@@ -53,6 +53,8 @@ final class Updater {
 
     private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4";
     private static final String APK_PREFIX = "https://github.com/" + REPO + "/releases/download/";
+    // الاسم الجديد للمستودع إن أعيدت تسميته (القديم يظل يعمل بإعادة التوجيه)
+    private static final String APK_PREFIX_RENAMED = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.5/releases/download/";
     static final String EXTRA_UPDATE = "noor_update_now";
     private static final int NOTIFY_ID = 100904;
 
@@ -179,7 +181,7 @@ final class Updater {
 
     static void start(final Activity a, final String url) {
         if (busy) return;
-        if (url == null || !url.startsWith(APK_PREFIX)) {
+        if (url == null || !(url.startsWith(APK_PREFIX) || url.startsWith(APK_PREFIX_RENAMED))) {
             js(a, "error", 0);
             toast(a, "رابط التحديث غير صالح");
             return;

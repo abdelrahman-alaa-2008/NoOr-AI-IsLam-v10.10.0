@@ -1,5 +1,5 @@
 // يفحص روابط البث الإذاعي فعلياً (GET بنطاق صغير) ويكتب جدولاً في ملخص GitHub Actions.
-// STRICT=1 + FAIL_ON_DEAD=1 => يوقف الخطوة فقط إذا طُلب ذلك صراحةً. (10.9.5: يقرأ القائمة الجديدة QRP_STREAMS + sq:* من www/radios.js)
+// STRICT=1 + FAIL_ON_DEAD=1 => يوقف الخطوة فقط إذا طُلب ذلك صراحةً. (10.9.6: يقرأ القائمة الجديدة QRP_STREAMS + sq:* من www/radios.js)
 const fs = require('fs');
 global.window = {};
 require('../www/radios.js');
