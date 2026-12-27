@@ -321,45 +321,19 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-/* ---------- اختبار البث والبديل المحلي ---------- */
+/* ---------- زر البث الرسمي عند تعذّر التشغيل ---------- */
 (function () {
   function start() {
     var a = document.getElementById('main-radio-audio'), st = document.getElementById('radio-state');
-    if (!a || !st || document.getElementById('n4-test')) return;
-    function mk(tag, text) { var e = document.createElement(tag); e.textContent = text || ''; if (tag === 'button') { e.type = 'button'; e.className = 'px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs font-bold m-1'; } return e; }
-    var wrap = mk('div'), test = mk('button', '🧪 اختبار البث'), out = mk('div'), alt = mk('div'), play = mk('button', '▶ تلاوة محفوظة (ليست بثاً مباشراً)'), off = mk('button', 'فتح البث الرسمي ↗'), local = mk('audio'), busy = false;
-    test.id = 'n4-test'; out.className = 'text-xs text-slate-300'; out.setAttribute('aria-live', 'polite');
-    local.controls = true; local.className = 'w-full'; local.hidden = true; alt.hidden = true;
-    [play, off, local].forEach(function (e) { alt.appendChild(e); });
-    [test, out, alt].forEach(function (e) { wrap.appendChild(e); });
-    st.after(wrap);
-    a.addEventListener('noor-live-failed', function () { alt.hidden = false; });
-    a.addEventListener('play', function () { local.pause(); });
-    a.addEventListener('playing', function () { alt.hidden = true; local.hidden = true; });
-    document.getElementById('radio-picker').addEventListener('change', function () { out.textContent = ''; alt.hidden = true; local.pause(); local.hidden = true; });
-    play.onclick = function () { a.pause(); local.hidden = false; local.src = 'assets/audio/004017.mp3'; local.play().catch(function () {}); };
+    if (!a || !st || document.getElementById('n4-official')) return;
+    var off = document.createElement('button');
+    off.type = 'button'; off.id = 'n4-official'; off.textContent = 'فتح البث الرسمي ↗'; off.hidden = true;
+    off.className = 'px-3 py-1.5 rounded-lg bg-white/10 text-white text-xs font-bold m-1';
+    st.after(off);
+    a.addEventListener('noor-live-failed', function () { var l = document.getElementById('radio-official'); off.hidden = !l || l.style.display === 'none'; });
+    a.addEventListener('playing', function () { off.hidden = true; });
+    document.getElementById('radio-picker').addEventListener('change', function () { off.hidden = true; });
     off.onclick = function () { var l = document.getElementById('radio-official'); if (l) window.open(l.href, '_blank', 'noopener'); };
-    function probe(url) {
-      return new Promise(function (done) {
-        var p = new Audio(), t = setTimeout(function () { end('✖ انتهت المهلة'); }, 8000);
-        function end(r) { clearTimeout(t); p.oncanplay = p.onerror = null; p.removeAttribute('src'); p.load(); done(r); }
-        p.muted = true; p.oncanplay = function () { end(/^QRP_/.test(a._liveUrl) && isFinite(p.duration) && p.duration > 0 ? '✖ ملف مسجّل وليس بثاً' : '✔ يعمل'); }; p.onerror = function () { end('✖ فشل (محجوب أو متوقف)'); };
-        p.src = url; p.load();
-      });
-    }
-    test.onclick = async function () {
-      if (busy) return;
-      if (navigator.onLine === false) { out.textContent = 'لا يوجد اتصال بالإنترنت.'; return; }
-      if (!a._live || a._liveUrl !== document.getElementById('radio-picker').value) { out.textContent = 'اضغط تشغيل أولاً لتجهيز المصادر ثم أعد الاختبار.'; return; }
-      busy = true; out.textContent = location.protocol === 'file:' ? 'تنبيه: الصفحة من file:// وقد تختلف النتيجة.' : '';
-      var list = a._live.list.slice();
-      for (var i = 0; i < list.length; i++) {
-        var row = mk('div', '… ' + list[i]); row.dir = 'ltr'; out.appendChild(row);
-        var r = await probe(list[i]); row.textContent = r + ' ' + list[i];
-        if (r.charAt(0) === '✔') break;
-      }
-      busy = false;
-    };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

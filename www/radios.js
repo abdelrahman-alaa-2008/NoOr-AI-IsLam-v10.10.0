@@ -30,6 +30,8 @@ window.NOOR_RADIOS = {
       "sq:Radio-Quran-Jordan"
     ]
   ],
+  /* قنوات MP3Quran (qurango.net): تلاوات مسجلة تُبث على مدار الساعة، وليست بثاً إذاعياً حياً */
+  "reciters": [["الشيخ عبد الباسط عبد الصمد — مرتل", "abdulbasit_abdulsamad"], ["الشيخ عبد الباسط عبد الصمد — مجود", "abdulbasit_abdulsamad_mojawwad"], ["الشيخ محمد صديق المنشاوي — مرتل", "mohammed_siddiq_alminshawi"], ["الشيخ محمد صديق المنشاوي — مجود", "mohammed_siddiq_alminshawi_mojawwad"], ["الشيخ محمود خليل الحصري — مرتل", "mahmoud_khalil_alhussary"], ["الشيخ محمود خليل الحصري — مجود", "mahmoud_khalil_alhussary_mojawwad"], ["الشيخ مصطفى إسماعيل", "mustafa_ismail"]],
   "streams": {
     "cairo": [
       "https://stream.radiojar.com/8s5u5tpdtwzuv",

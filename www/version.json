@@ -1,9 +1,9 @@
 {
-  "version": "10.9.6",
-  "latestVersion": "10.9.6",
+  "version": "10.9.7",
+  "latestVersion": "10.9.7",
   "title": "يوجد تحديث",
-  "message": "تحديث 10.9.6: تجربة التحديث من داخل التطبيق.",
-  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.9.6/Noor-Islam-Android.apk",
-  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.9.6",
-  "versionCode": 100906
+  "message": "تحديث 10.9.7: إصلاح الإذاعات وإضافة تلاوات كبار القراء.",
+  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.9.7/Noor-Islam-Android.apk",
+  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.9.7",
+  "versionCode": 100907
 }

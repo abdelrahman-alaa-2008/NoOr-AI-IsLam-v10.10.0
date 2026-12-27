@@ -59,6 +59,17 @@ if (x.includes('<application') && !x.includes('android:largeHeap="true"')) {
   x = x.replace('<application', '<application android:largeHeap="true"');
 }
 
+// radiojar يحوّل https إلى http: نسمح بالاتصال غير المشفّر لنطاقات البث فقط
+fs.mkdirSync('android/app/src/main/res/xml', { recursive: true });
+fs.writeFileSync(
+  'android/app/src/main/res/xml/noor_network.xml',
+  '<?xml version="1.0" encoding="utf-8"?>\n<network-security-config><domain-config cleartextTrafficPermitted="true">' +
+    '<domain includeSubdomains="true">radiojar.com</domain><domain includeSubdomains="true">infomaniak.ch</domain>' +
+    '</domain-config></network-security-config>\n'
+);
+if (x.includes('android:networkSecurityConfig=')) throw new Error('networkSecurityConfig already defined');
+x = x.replace('<application', '<application android:networkSecurityConfig="@xml/noor_network"');
+
 fs.writeFileSync(mf, x);
 
 const vg = 'android/variables.gradle';
@@ -73,13 +84,13 @@ if (fs.existsSync(vg)) {
   const bg = 'android/app/build.gradle';
   let g = fs.readFileSync(bg, 'utf8');
   g = g
-    .replace(/versionCode\s+\d+/, 'versionCode 100906')
-    .replace(/versionName\s+"[^"]*"/, 'versionName "10.9.6"');
+    .replace(/versionCode\s+\d+/, 'versionCode 100907')
+    .replace(/versionName\s+"[^"]*"/, 'versionName "10.9.7"');
   fs.writeFileSync(bg, g);
-  if (!/versionName "10\.9\.6"/.test(g) || !/versionCode 100906/.test(g)) {
+  if (!/versionName "10\.9\.7"/.test(g) || !/versionCode 100907/.test(g)) {
     throw new Error('تعذّر ضبط رقم الإصدار في build.gradle');
   }
-  console.log('android version -> 10.9.6 (100906)');
+  console.log('android version -> 10.9.7 (100907)');
 }
 
 console.log('android patched');
