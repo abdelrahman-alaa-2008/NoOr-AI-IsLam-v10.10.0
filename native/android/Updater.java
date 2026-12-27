@@ -1,4 +1,4 @@
-// Noor Islam 10.9.6 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا) مع تهدئة سرعة التحميل الداخلي.
+// Noor Islam — الإصدار يُقرأ من version.json مع تحميل أسرع وحماية من التلف.
 package com.noor.islam;
 
 import android.app.Activity;
@@ -26,6 +26,8 @@ import androidx.core.content.FileProvider;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -44,10 +46,8 @@ import java.util.zip.ZipFile;
 /** تنزيل APK التحديث من داخل التطبيق والتحقق من سلامته ثم فتح شاشة التثبيت. */
 final class Updater {
     private static volatile boolean busy = false;
-    private static final int BUFFER_SIZE = 64 * 1024;
-    private static final long PACE_BYTES = 2L * 1024 * 1024;
-    private static final long PACE_SLEEP_MS = 15L;
-    private static final int CONNECT_TIMEOUT_MS = 30000;
+    private static final int BUFFER_SIZE = 256 * 1024;
+    private static final int CONNECT_TIMEOUT_MS = 20000;
     private static final int READ_TIMEOUT_MS = 60000;
     private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
 
@@ -94,13 +94,15 @@ final class Updater {
 
     private static String httpText(String url) throws Exception {
         HttpURLConnection c = openHttp(new URL(url));
+        c.setInstanceFollowRedirects(true);
         c.setUseCaches(false);
-        c.setConnectTimeout(4000);
-        c.setReadTimeout(4000);
+        c.setConnectTimeout(6000);
+        c.setReadTimeout(8000);
         c.setRequestProperty("Cache-Control", "no-cache");
         c.setRequestProperty("User-Agent", "NoorIslam-Android");
-        try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] b = new byte[8192];
+        try (InputStream in = new BufferedInputStream(c.getInputStream(), 16 * 1024);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] b = new byte[16 * 1024];
             int n;
             while ((n = in.read(b)) > 0) out.write(b, 0, n);
             return out.toString("UTF-8");
@@ -210,10 +212,10 @@ final class Updater {
                     }
                 }
 
-                boolean downloadedOk = false;
+                boolean downloadedOk = isValidApk(a, tempOut);
                 for (int attempt = 1; attempt <= MAX_DOWNLOAD_ATTEMPTS && !downloadedOk; attempt++) {
                     try {
-                        if (attempt > 1) Thread.sleep(Math.min(8000L, 1500L * attempt));
+                        if (attempt > 1) Thread.sleep(Math.min(6000L, 1000L * attempt));
                         downloadResumable(a, url, tempOut);
                         downloadedOk = isValidApk(a, tempOut);
                         if (!downloadedOk) deleteIfExists(tempOut);
@@ -288,11 +290,12 @@ final class Updater {
         }
         int sessionId = installer.createSession(params);
         PackageInstaller.Session session = installer.openSession(sessionId);
-        try (InputStream in = new FileInputStream(out);
-             OutputStream os = session.openWrite("Noor-Islam-update.apk", 0, out.length())) {
+        try (InputStream in = new BufferedInputStream(new FileInputStream(out), BUFFER_SIZE);
+             OutputStream os = new BufferedOutputStream(session.openWrite("Noor-Islam-update.apk", 0, out.length()), BUFFER_SIZE)) {
             byte[] buf = new byte[BUFFER_SIZE];
             int n;
             while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            os.flush();
             session.fsync(os);
         }
         Intent callback = new Intent(a, MainActivity.class);
@@ -366,28 +369,25 @@ final class Updater {
             }
 
             int lastPct = -1;
-            long sincePace = 0L;
-            try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(out, append)) {
+            long lastUiMs = 0L;
+            try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
+                 FileOutputStream fos = new FileOutputStream(out, append);
+                 BufferedOutputStream os = new BufferedOutputStream(fos, BUFFER_SIZE)) {
                 byte[] buf = new byte[BUFFER_SIZE];
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     os.write(buf, 0, n);
                     got += n;
-                    sincePace += n;
-                    if (sincePace >= PACE_BYTES) {
-                        sincePace = 0L;
-                        try { Thread.sleep(PACE_SLEEP_MS); } catch (InterruptedException ie) {
-                            Thread.currentThread().interrupt();
-                            break;
-                        }
-                    }
                     int pct = total > 0 ? (int) Math.min(99L, (got * 100L) / total) : -1;
-                    if (pct > lastPct) {
+                    long now = System.currentTimeMillis();
+                    if (pct > lastPct && (now - lastUiMs >= 250L || pct >= 99)) {
                         lastPct = pct;
+                        lastUiMs = now;
                         js(a, "downloading", pct);
                     }
                 }
                 os.flush();
+                fos.getFD().sync();
             }
 
             if (total > 0 && got != total) {
@@ -437,6 +437,7 @@ final class Updater {
                 out.write(buf, 0, n);
             }
             out.flush();
+            out.getFD().sync();
             deleteIfExists(src);
             return true;
         } catch (Throwable t) {
