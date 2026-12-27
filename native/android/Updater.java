@@ -6,8 +6,10 @@ import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.Signature;
@@ -29,6 +31,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -63,7 +66,6 @@ final class Updater {
         }
     }
 
-    /** يقرأ version.json من main ثم Releases API احتياطاً. يُستدعى خارج خيط الواجهة فقط. */
     static Release fetchLatest() throws Exception {
         try {
             JSONObject j = new JSONObject(httpText("https://raw.githubusercontent.com/" + REPO + "/main/version.json?t=" + System.currentTimeMillis()));
@@ -106,7 +108,6 @@ final class Updater {
         return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode;
     }
 
-    /** فحص صامت: إشعار «حدّث الآن» عند وجود إصدار أحدث (مرة واحدة يومياً لكل إصدار). */
     static void checkAsync(Context context, final Runnable done) {
         final Context c = context.getApplicationContext();
         new Thread(() -> {
@@ -130,7 +131,7 @@ final class Updater {
         if (open == null) return;
         open.putExtra(EXTRA_UPDATE, true);
         open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(c, NOTIFY_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi = PendingIntent.getActivity(c, NOTIFY_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.IMMUTABLE);
         Channels.ensure(c);
         try {
             NotificationManagerCompat.from(c).notify(NOTIFY_ID, new NotificationCompat.Builder(c, Channels.UPDATE)
@@ -147,7 +148,6 @@ final class Updater {
         }
     }
 
-    /** إجراء «حدّث الآن» القادم من الإشعار. */
     static void startLatest(final Activity a) {
         new Thread(() -> {
             try {
@@ -226,12 +226,13 @@ final class Updater {
                     return;
                 }
 
+                deleteIfExists(out);
                 if (!moveFile(tempOut, out)) {
                     throw new RuntimeException("failed to move apk into place");
                 }
 
                 js(a, "installing", 100);
-                installWithIntent(a, out);
+                installApk(a, out);
             } catch (Throwable t) {
                 android.util.Log.w("noor", "update failed", t);
                 js(a, "error", 0);
@@ -240,6 +241,20 @@ final class Updater {
                 busy = false;
             }
         }, "noor-update").start();
+    }
+
+    private static void installApk(Activity a, File out) {
+        try {
+            installWithIntent(a, out);
+        } catch (Throwable intentErr) {
+            android.util.Log.w("noor", "ACTION_VIEW install failed, trying PackageInstaller session", intentErr);
+            try {
+                installWithSession(a, out);
+            } catch (Throwable sessionErr) {
+                android.util.Log.e("noor", "PackageInstaller session failed", sessionErr);
+                toast(a, "تعذّر تثبيت الحزمة: " + sessionErr.getMessage());
+            }
+        }
     }
 
     private static void installWithIntent(Activity a, File out) {
@@ -255,6 +270,35 @@ final class Updater {
             }
         } catch (Throwable ignored) {}
         a.startActivity(i);
+    }
+
+    private static void installWithSession(Activity a, File out) throws Exception {
+        PackageInstaller installer = a.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(a.getPackageName());
+        if (Build.VERSION.SDK_INT >= 31) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
+        }
+        int sessionId = installer.createSession(params);
+        PackageInstaller.Session session = installer.openSession(sessionId);
+        try (InputStream in = new FileInputStream(out);
+             OutputStream os = session.openWrite("Noor-Islam-update.apk", 0, out.length())) {
+            byte[] buf = new byte[BUFFER_SIZE];
+            int n;
+            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            session.fsync(os);
+        }
+        Intent callback = new Intent(a, MainActivity.class);
+        callback.setAction("com.noor.islam.INSTALL_RESULT");
+        PendingIntent pi = PendingIntent.getActivity(
+                a,
+                sessionId,
+                callback,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)
+        );
+        IntentSender statusReceiver = pi.getIntentSender();
+        session.commit(statusReceiver);
+        session.close();
     }
 
     private static HttpURLConnection openHttp(URL url) throws Exception {
