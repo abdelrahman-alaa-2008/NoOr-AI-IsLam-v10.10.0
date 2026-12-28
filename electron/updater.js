@@ -3,7 +3,7 @@ const { app, net, shell, Notification, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8';
+const REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0';
 let busy = false, notified = '';
 
 const code = (v) => { const p = String(v).replace(/^v/, '').split('.').map(Number); return p[0] * 10000 + p[1] * 100 + p[2]; };
