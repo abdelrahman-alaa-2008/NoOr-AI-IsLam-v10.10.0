@@ -51,12 +51,13 @@ final class Updater {
     private static final int READ_TIMEOUT_MS = 60000;
     private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
 
-    private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.7";
+    private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8";
     private static final String APK_PREFIX = "https://github.com/" + REPO + "/releases/download/";
     // الاسم الجديد للمستودع إن أعيدت تسميته (القديم يظل يعمل بإعادة التوجيه)
     private static final String APK_PREFIX_RENAMED = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.5/releases/download/";
     // رابط version.json يبقى على v10.9.4 لتوافق النسخ القديمة
     private static final String APK_PREFIX_OLD = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/";
+    private static final String APK_PREFIX_PREV = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.7/releases/download/";
     static final String EXTRA_UPDATE = "noor_update_now";
     private static final int NOTIFY_ID = 100904;
 
@@ -122,6 +123,7 @@ final class Updater {
             try {
                 Release r = fetchLatest();
                 if (r.code > installedCode(c)) notifyUpdate(c, r);
+                else NotificationManagerCompat.from(c).cancel(NOTIFY_ID);
             } catch (Throwable t) {
                 android.util.Log.w("noor", "update check", t);
             } finally {
@@ -185,7 +187,7 @@ final class Updater {
 
     static void start(final Activity a, final String url) {
         if (busy) return;
-        if (url == null || !(url.startsWith(APK_PREFIX) || url.startsWith(APK_PREFIX_RENAMED) || url.startsWith(APK_PREFIX_OLD))) {
+        if (url == null || !(url.startsWith(APK_PREFIX) || url.startsWith(APK_PREFIX_RENAMED) || url.startsWith(APK_PREFIX_OLD) || url.startsWith(APK_PREFIX_PREV))) {
             js(a, "error", 0);
             toast(a, "رابط التحديث غير صالح");
             return;
@@ -208,8 +210,15 @@ final class Updater {
                 File[] old = dir.listFiles();
                 if (old != null) {
                     for (File f : old) {
-                        if (!f.equals(tempOut)) deleteIfExists(f);
+                        if (!f.equals(tempOut) && !f.equals(out)) deleteIfExists(f);
                     }
+                }
+
+                if (isValidApk(a, out) && sameSigner(a, out)
+                        && url.equals(a.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).getString("apk_url", ""))) {
+                    js(a, "installing", 100);
+                    installApk(a, out);
+                    return;
                 }
 
                 boolean downloadedOk = isValidApk(a, tempOut);
@@ -240,6 +249,7 @@ final class Updater {
                     throw new RuntimeException("failed to move apk into place");
                 }
 
+                a.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).edit().putString("apk_url", url).apply();
                 js(a, "installing", 100);
                 installApk(a, out);
             } catch (Throwable t) {

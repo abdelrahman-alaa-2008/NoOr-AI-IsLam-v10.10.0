@@ -38,7 +38,7 @@
       L.forEach(function (x, i) {
         var r = el('div', '', 'nx-row'), del = el('button', 'تم / حذف', 'nx-btn'), n = parseFloat(x.s) || 0;
         if (x.k.indexOf('عليَّ') === 0) a += n; else if (x.k.indexOf('لي') === 0) b += n;
-        del.onclick = function () { if (!confirm('حذف هذا السجل؟')) return; L.splice(i, 1); keep('nx_debts', L); draw(); };
+        del.onclick = async function () { if (!(await noorConfirm('حذف هذا السجل'))) return; L.splice(i, 1); keep('nx_debts', L); draw(); };
         r.appendChild(el('span', x.k + ' — ' + x.w + ' — ' + x.s + (x.d ? ' — ' + x.d : ''))); r.appendChild(del); rows.appendChild(r);
       });
       tot.textContent = 'إجمالي ما عليَّ: ' + a + ' • إجمالي ما لي: ' + b;

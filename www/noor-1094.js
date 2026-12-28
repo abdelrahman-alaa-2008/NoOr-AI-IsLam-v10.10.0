@@ -1,7 +1,7 @@
 /* Noor Islam 10.9.6: البحث في المقتطفات، الإعدادات والقائمة، اللغة، أثر الضغط */
 (function () {
   'use strict';
-  var REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.7';
+  var REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8';
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; }
   function get(url) {

@@ -126,7 +126,7 @@
         var row = el('div', '', 'nx-row'), a = el('a', 'الاتجاهات ↗', 'nx-btn'), del = el('button', '🗑️', 'nx-btn');
         a.href = 'https://www.google.com/maps/dir/?api=1&destination=' + m.lat + ',' + m.lon; a.target = '_blank'; a.rel = 'noopener';
         del.setAttribute('aria-label', 'حذف ' + m.n);
-        del.onclick = function () { if (!confirm('حذف «' + m.n + '» من المفضلة؟')) return; f.splice(i, 1); set('nx_mosques', f); paint(); };
+        del.onclick = async function () { if (!(await noorConfirm('حذف «' + m.n + '» من المفضلة'))) return; f.splice(i, 1); set('nx_mosques', f); paint(); };
         [el('b', m.n), a, del].forEach(function (x) { row.appendChild(x); }); list.appendChild(row);
       });
     }
