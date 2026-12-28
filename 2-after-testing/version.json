@@ -1,9 +1,9 @@
 {
-  "version": "10.9.9",
-  "latestVersion": "10.9.9",
+  "version": "10.10.0",
+  "latestVersion": "10.10.0",
   "title": "يوجد تحديث",
-  "message": "تحديث 10.9.9: مسابقة إسلامية ضمن أقسام المنصة، وقائمة منسدلة لشيوخ المقتطفات، وتحسينات المصحف والتحديث.",
-  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.9.9/Noor-Islam-Android.apk",
-  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.9.9",
-  "versionCode": 100909
+  "message": "تحديث 10.10.0: تحسينات الاستقرار والترقية، وتحديثات المصحف والمنصة.",
+  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8/releases/download/v10.10.0/Noor-Islam-Android.apk",
+  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8/releases/tag/v10.10.0",
+  "versionCode": 101000
 }
