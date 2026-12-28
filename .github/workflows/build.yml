@@ -9,6 +9,11 @@ on:
         description: 'Release tag to publish (e.g. v10.10.0)'
         required: false
         default: 'v10.10.0'
+      build_ios:
+        description: 'Run iOS build job (requires macos runner)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +35,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Dependency audit (report only)
         continue-on-error: true
-        run: npm audit --omit=dev --package-lock=false || npm audit
+        run: npm audit --omit=dev --package-lock=false || npm audit || true
       - run: npm run vendor
       - run: npx cap add android
       - name: Patch Android project
@@ -161,6 +166,7 @@ jobs:
           path: Noor-Islam-Android.apk
 
   ios:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_ios }}
     runs-on: macos-latest
     timeout-minutes: 25
     continue-on-error: true
@@ -254,7 +260,7 @@ jobs:
   release-extras:
     permissions:
       contents: write
-    if: ${{ !cancelled() && needs.release.result == 'success' && (needs.ios.result == 'success' || needs.windows.result == 'success') }}
+    if: ${{ !cancelled() && needs.release.result == 'success' && (needs.ios.result == 'success' || needs.windows.result == 'success' || needs.ios.result == 'skipped') }}
     needs: [release, ios, windows]
     runs-on: ubuntu-latest
     steps:
