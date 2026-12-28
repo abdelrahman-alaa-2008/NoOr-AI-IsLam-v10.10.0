@@ -2,7 +2,17 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
+    groups:
+      capacitor:
+        patterns:
+          - "@capacitor/*"
+      electron:
+        patterns:
+          - "electron"
+          - "electron-builder"
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
