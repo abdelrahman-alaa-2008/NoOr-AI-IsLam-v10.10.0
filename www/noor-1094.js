@@ -187,7 +187,14 @@
 
   if (navigator.serviceWorker && navigator.serviceWorker.controller) {
     var reloaded = false; // تحديث فوري للواجهة عند استلام عامل خدمة جديد
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (!reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      /* 10.10.0: لا إعادة تحميل أثناء الاستخدام: فقط عند مغادرة الصفحة وبدون صوت يعمل */
+      document.addEventListener('visibilitychange', function () {
+        if (reloaded || !document.hidden) return;
+        if ([].some.call(document.querySelectorAll('audio'), function (a) { return !a.paused; })) return;
+        reloaded = true; location.reload();
+      });
+    });
   }
   /* ---------- بحث الابتهالات: كل المبتهلين أو واحد ---------- */
   function plain(t) { return String(t || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').toLowerCase().trim(); }

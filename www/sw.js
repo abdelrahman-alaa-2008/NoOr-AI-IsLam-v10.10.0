@@ -1,13 +1,18 @@
 /* نور الإسلام — عامل الخدمة v36: عمل بدون إنترنت + إشعارات + قابلية التثبيت */
-const VER='noor-v10.9.9-100909-r7';
-const SHELL=['./','./radios.js','./noor-quiz.js','./noor-1094.js','./noor-extras.js','./noor-more.js','./noor-guides-1098.js','./nawawi40.js','./noor-hadith-guides.js','./sira-ibn-hisham.js','./asbab-wahidi.js','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-192x192.png','./icon-512x512.png','./apple-touch-icon.png','./favicon-32x32.png','./icon-maskable-512.png','./favicon.ico','./version.json','./assets/audio/004017.mp3','./assets/img/nv-banner.webp','./assets/img/nv-mosque.webp','./assets/img/nv-dome.webp','./assets/audio/ayah_audio.mp3'];
+const VER='noor-v10.10.0-101000';
+const SHELL=['./','./radios.js','./noor-quiz.js','./noor-1094.js','./noor-extras.js','./noor-more.js','./noor-guides-1098.js','./nawawi40.js','./noor-hadith-guides.js','./sira-ibn-hisham.js','./asbab-wahidi.js','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-192x192.png','./icon-512x512.png','./apple-touch-icon.png','./favicon-32x32.png','./icon-maskable-512.png','./favicon.ico','./version.json','./assets/audio/004017.mp3','./assets/img/nv-banner.webp','./assets/img/nv-mosque.webp','./assets/img/nv-dome.webp','./assets/img/sheikh-reader-v2.webp','./assets/audio/ayah_audio.mp3'];
 const API_HOSTS=['api.alquran.cloud','www.mp3quran.net','api.aladhan.com','api.quran.com'];
 const IMG_HOSTS=['upload.wikimedia.org','commons.wikimedia.org'];
 const AUDIO=['abdulbasit','alafasy','banna','fajr_abdulbasit','fajr_alafasy','fajr_makkah','husary','minshawi','mulla','mustafa','naqshbandi','refaat','shaisha','tauba_t1','tauba_t2','tauba_t3'].map(n=>'./audio/'+n+'.mp3');
 
+/* 10.10.0: لا نقبل صفحة رئيسية ناقصة */
+async function complete(res){return !!(res&&res.ok&&/<\/html>\s*$/i.test(await res.clone().text()))}
 async function warmCache(){
   const c=await caches.open(VER);
-  await Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})));
+  const page=await fetch('./index.html',{cache:'reload'});
+  if(!(await complete(page)))throw new Error('incomplete index.html'); // يبقى العامل والكاش السابقان
+  await c.put('./index.html',page.clone());await c.put('./',page);
+  await Promise.all(SHELL.filter(u=>u!=='./'&&u!=='./index.html').map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})));
   for(const u of AUDIO)await c.add(u).catch(()=>{});
 }
 
@@ -64,8 +69,8 @@ self.addEventListener('fetch',e=>{
     if(r.mode==='navigate'||/\/(index\.html)?$/.test(u.pathname)){
       // الصفحة الرئيسية: الشبكة أولاً حتى تصل التعديلات فوراً، وإن لم يوجد إنترنت فالنسخة المخزنة
       e.respondWith((async()=>{const c=await caches.open(VER);
-        try{const res=await fetch(r,{cache:'no-cache'});if(res&&res.ok){c.put('./index.html',res.clone());return res}}catch{}
-        return (await c.match('./index.html'))||(await c.match(r,{ignoreSearch:true}))||Response.error()})());
+        try{const res=await fetch(r,{cache:'no-cache'});if(await complete(res)){await c.put('./index.html',res.clone());return res}}catch{}
+        return (await c.match('./index.html'))||(await c.match(r,{ignoreSearch:true}))||new Response('<!doctype html><meta charset="utf-8"><body dir="rtl" style="font-family:sans-serif;text-align:center;padding:40px"><p>تعذّر تحميل الملف كاملاً.</p><button onclick="location.reload()">إعادة المحاولة</button>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}})})());
       return}
     e.respondWith((async()=>{const c=await caches.open(VER);
       const hit=await c.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await c.match('./index.html'):null);
@@ -101,8 +106,8 @@ self.addEventListener('message',e=>{
   if(e.data.type==='SKIP_WAITING')self.skipWaiting();
   if(e.data.type==='CLEAR_AND_RELOAD'){
     e.waitUntil((async()=>{
-      for(const k of await caches.keys())if(k!=='noor-asr-lib'&&k!=='transformers-cache')await caches.delete(k);
       await warmCache();
+      for(const k of await caches.keys())if(k!==VER&&/^noor-v/.test(k))await caches.delete(k);
       await self.skipWaiting();
     })());
   }

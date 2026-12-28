@@ -3,3 +3,16 @@ dist
 android
 ios
 www/vendor/
+
+# أسرار ومخرجات بناء
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+*.apk
+*.aab
+*.part

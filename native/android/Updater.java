@@ -46,6 +46,7 @@ import java.util.zip.ZipFile;
 /** تنزيل APK التحديث من داخل التطبيق والتحقق من سلامته ثم فتح شاشة التثبيت. */
 final class Updater {
     private static volatile boolean busy = false;
+    private static volatile long lastHandoffMs = 0L; // يمنع فتح المثبّت مرتين متتاليتين
     private static final int BUFFER_SIZE = 256 * 1024;
     private static final int CONNECT_TIMEOUT_MS = 20000;
     private static final int READ_TIMEOUT_MS = 60000;
@@ -186,7 +187,7 @@ final class Updater {
     }
 
     static void start(final Activity a, final String url) {
-        if (busy) return;
+        if (busy || android.os.SystemClock.elapsedRealtime() - lastHandoffMs < 15000L) return;
         if (url == null || !(url.startsWith(APK_PREFIX) || url.startsWith(APK_PREFIX_RENAMED) || url.startsWith(APK_PREFIX_OLD) || url.startsWith(APK_PREFIX_PREV))) {
             js(a, "error", 0);
             toast(a, "رابط التحديث غير صالح");
@@ -201,7 +202,7 @@ final class Updater {
         new Thread(() -> {
             File dir = new File(a.getExternalFilesDir(null), "updates");
             File tempOut = new File(dir, "update-" + Integer.toHexString(url.hashCode()) + ".apk.part");
-            File out = new File(dir, "Noor-Islam-update.apk");
+            File out = new File(dir, "Noor-Islam-" + Integer.toHexString(url.hashCode()) + ".apk");
             try {
                 if (!dir.exists() && !dir.mkdirs()) {
                     throw new RuntimeException("cannot create updates dir");
@@ -210,7 +211,8 @@ final class Updater {
                 File[] old = dir.listFiles();
                 if (old != null) {
                     for (File f : old) {
-                        if (!f.equals(tempOut) && !f.equals(out)) deleteIfExists(f);
+                        if (!f.equals(tempOut) && !f.equals(out)
+                                && System.currentTimeMillis() - f.lastModified() > 3600000L) deleteIfExists(f);
                     }
                 }
 
@@ -263,6 +265,7 @@ final class Updater {
     }
 
     private static void installApk(Activity a, File out) {
+        lastHandoffMs = android.os.SystemClock.elapsedRealtime();
         try {
             installWithIntent(a, out);
         } catch (Throwable intentErr) {
@@ -350,6 +353,10 @@ final class Updater {
 
         try {
             int code = c.getResponseCode();
+            String type = c.getContentType();
+            if (type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("text/")) {
+                throw new RuntimeException("not an apk: " + type); // صفحة خطأ بدل الملف
+            }
             boolean append = false;
             long total = -1L;
             long got = 0L;
