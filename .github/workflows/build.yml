@@ -163,7 +163,6 @@ jobs:
   ios:
     runs-on: macos-latest
     timeout-minutes: 25
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -178,7 +177,7 @@ jobs:
           key: ${{ runner.os }}-ios-deps-${{ hashFiles('package.json', 'ios/App/Podfile.lock') }}
           restore-keys: |
             ${{ runner.os }}-ios-deps-
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
       - run: npm run vendor
       - name: Add or sync iOS platform
         run: |
@@ -193,15 +192,20 @@ jobs:
       - run: bash scripts/patch-ios.sh
       - name: Build unsigned IPA
         run: |
+          set -euo pipefail
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNIDENTITY="" build
-          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          APP_PATH="build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH"
+          rm -rf Payload && mkdir -p Payload && cp -R "$APP_PATH" Payload/
           zip -qry ../../Noor-Islam-iOS-unsigned.ipa Payload
+          test -s ../../Noor-Islam-iOS-unsigned.ipa
       - run: bash scripts/verify-ipa.sh
       - uses: actions/upload-artifact@v7
         with:
           name: ios-ipa
           path: Noor-Islam-iOS-unsigned.ipa
+          if-no-files-found: error
 
   windows:
     runs-on: windows-latest
@@ -263,24 +267,25 @@ jobs:
           fetch-depth: 1
       - uses: actions/download-artifact@v8
         if: needs.ios.result == 'success'
-        continue-on-error: true
         with:
           name: ios-ipa
-          path: out
+          path: out/ios
       - uses: actions/download-artifact@v8
         if: needs.windows.result == 'success'
-        continue-on-error: true
         with:
           name: windows-dist
-          path: out
+          path: out/win
       - name: Upload iOS / Windows assets to the same Release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.0') }}
         run: |
-          if ls out/* >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" out/* -R "$REPO" --clobber
+          set -euo pipefail
+          shopt -s nullglob
+          files=(out/ios/*.ipa out/win/*.exe)
+          if [ "${#files[@]}" -gt 0 ]; then
+            gh release upload "$RELEASE_TAG" "${files[@]}" -R "$REPO" --clobber
           else
             echo "no extra assets to upload"
           fi
