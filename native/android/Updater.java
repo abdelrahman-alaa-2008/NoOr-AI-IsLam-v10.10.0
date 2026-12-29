@@ -47,9 +47,9 @@ import java.util.zip.ZipFile;
 final class Updater {
     private static volatile boolean busy = false;
     private static volatile long lastHandoffMs = 0L; // يمنع فتح المثبّت مرتين متتاليتين
-    private static final int BUFFER_SIZE = 256 * 1024;
-    private static final int CONNECT_TIMEOUT_MS = 20000;
-    private static final int READ_TIMEOUT_MS = 60000;
+    private static final int BUFFER_SIZE = 512 * 1024;
+    private static final int CONNECT_TIMEOUT_MS = 12000;
+    private static final int READ_TIMEOUT_MS = 30000;
     private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
 
     private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0";
@@ -346,7 +346,8 @@ final class Updater {
         c.setInstanceFollowRedirects(true);
         c.setConnectTimeout(CONNECT_TIMEOUT_MS);
         c.setReadTimeout(READ_TIMEOUT_MS);
-        c.setRequestProperty("User-Agent", "Mozilla/5.0");
+        c.setRequestProperty("User-Agent", "NoorIslam-Android");
+        c.setRequestProperty("Accept", "application/octet-stream");
         c.setRequestProperty("Accept-Encoding", "identity");
         if (existing > 0) {
             c.setRequestProperty("Range", "bytes=" + existing + "-");
@@ -389,22 +390,20 @@ final class Updater {
             int lastPct = -1;
             long lastUiMs = 0L;
             try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
-                 FileOutputStream fos = new FileOutputStream(out, append);
-                 BufferedOutputStream os = new BufferedOutputStream(fos, BUFFER_SIZE)) {
+                 FileOutputStream fos = new FileOutputStream(out, append)) {
                 byte[] buf = new byte[BUFFER_SIZE];
                 int n;
                 while ((n = in.read(buf)) > 0) {
-                    os.write(buf, 0, n);
+                    fos.write(buf, 0, n);
                     got += n;
                     int pct = total > 0 ? (int) Math.min(99L, (got * 100L) / total) : -1;
-                    long now = System.currentTimeMillis();
-                    if (pct > lastPct && (now - lastUiMs >= 250L || pct >= 99)) {
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (pct >= 0 && (pct - lastPct >= 2 || pct >= 99) && (now - lastUiMs >= 500L || pct >= 99)) {
                         lastPct = pct;
                         lastUiMs = now;
                         js(a, "downloading", pct);
                     }
                 }
-                os.flush();
                 fos.getFD().sync();
             }
 
