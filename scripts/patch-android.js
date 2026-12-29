@@ -67,8 +67,11 @@ fs.writeFileSync(
     '<domain includeSubdomains="true">radiojar.com</domain><domain includeSubdomains="true">infomaniak.ch</domain>' +
     '</domain-config></network-security-config>\n'
 );
-if (x.includes('android:networkSecurityConfig=')) throw new Error('networkSecurityConfig already defined');
-x = x.replace('<application', '<application android:networkSecurityConfig="@xml/noor_network"');
+if (/android:networkSecurityConfig=/.test(x)) {
+  x = x.replace(/android:networkSecurityConfig="[^"]*"/, 'android:networkSecurityConfig="@xml/noor_network"');
+} else if (x.includes('<application')) {
+  x = x.replace('<application', '<application android:networkSecurityConfig="@xml/noor_network"');
+}
 
 fs.writeFileSync(mf, x);
 
