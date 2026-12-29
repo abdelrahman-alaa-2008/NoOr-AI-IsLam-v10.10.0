@@ -6,7 +6,6 @@ import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentSender;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
@@ -38,6 +37,7 @@ import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -558,4 +558,173 @@ final class Updater {
             long total = probedTotal;
             long got = 0L;
 
-            if (code == 416
+            if (code == 416) {
+                if (existing > 0 && isValidApk(a, out)) {
+                    js(a, "downloading", 99);
+                    return;
+                }
+                deleteIfExists(out);
+                existing = 0L;
+                c.disconnect();
+                c = openHttp(target);
+                c.setInstanceFollowRedirects(true);
+                c.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                c.setReadTimeout(READ_TIMEOUT_MS);
+                c.setRequestProperty("User-Agent", "NoorIslam-Android");
+                c.setRequestProperty("Accept", "application/octet-stream");
+                c.setRequestProperty("Accept-Encoding", "identity");
+                code = c.getResponseCode();
+                type = c.getContentType();
+                if (type != null && type.toLowerCase(Locale.ROOT).startsWith("text/")) {
+                    throw new RuntimeException("not an apk: " + type);
+                }
+            }
+
+            if (code == HttpURLConnection.HTTP_PARTIAL && existing > 0) {
+                append = true;
+                got = existing;
+                long rem = c.getContentLengthLong();
+                if (rem > 0) total = existing + rem;
+            } else if (code == HttpURLConnection.HTTP_OK) {
+                append = false;
+                got = 0L;
+                long len = c.getContentLengthLong();
+                if (len > 0) total = len;
+            } else {
+                throw new RuntimeException("unexpected HTTP status: " + code);
+            }
+
+            File parent = out.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                throw new RuntimeException("cannot create output dir");
+            }
+
+            long lastUi = 0L;
+            int lastPct = -1;
+            try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
+                 FileOutputStream fos = new FileOutputStream(out, append)) {
+                byte[] buf = new byte[BUFFER_SIZE];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    fos.write(buf, 0, n);
+                    got += n;
+                    if (total > 0) {
+                        int pct = (int) Math.min(99L, (got * 100L) / total);
+                        long now = android.os.SystemClock.elapsedRealtime();
+                        if ((pct - lastPct >= 2 || pct >= 99) && (now - lastUi >= 500L || pct >= 99)) {
+                            lastPct = pct;
+                            lastUi = now;
+                            js(a, "downloading", pct);
+                        }
+                    }
+                }
+                fos.getFD().sync();
+            }
+            js(a, "downloading", 99);
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static boolean isValidApk(Context ctx, File f) {
+        if (f == null || !f.exists() || f.length() < 1024L) return false;
+        try (ZipFile zf = new ZipFile(f)) {
+            ZipEntry manifest = zf.getEntry("AndroidManifest.xml");
+            if (manifest == null) return false;
+            PackageManager pm = ctx.getPackageManager();
+            PackageInfo info = pm.getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            return info != null && ctx.getPackageName().equals(info.packageName);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean sameSigner(Context ctx, File apk) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            PackageInfo installed = pm.getPackageInfo(
+                    ctx.getPackageName(),
+                    Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES
+            );
+            PackageInfo archive = pm.getPackageArchiveInfo(
+                    apk.getAbsolutePath(),
+                    Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES
+            );
+            if (installed == null || archive == null) return false;
+
+            Set<byte[]> installedHashes = extractSignerDigests(installed);
+            Set<byte[]> archiveHashes = extractSignerDigests(archive);
+            if (installedHashes.isEmpty() || archiveHashes.isEmpty()) return false;
+
+            for (byte[] ah : archiveHashes) {
+                for (byte[] ih : installedHashes) {
+                    if (Arrays.equals(ah, ih)) return true;
+                }
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static Set<byte[]> extractSignerDigests(PackageInfo pi) {
+        Set<byte[]> out = new HashSet<>();
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            if (Build.VERSION.SDK_INT >= 28 && pi.signingInfo != null) {
+                Signature[] sigs = pi.signingInfo.getApkContentsSigners();
+                if (sigs == null || sigs.length == 0) sigs = pi.signingInfo.getSigningCertificateHistory();
+                if (sigs != null) {
+                    for (Signature s : sigs) out.add(md.digest(s.toByteArray()));
+                }
+            } else if (pi.signatures != null) {
+                for (Signature s : pi.signatures) out.add(md.digest(s.toByteArray()));
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private static boolean moveFile(File src, File dst) {
+        if (src.renameTo(dst)) return true;
+        try (InputStream in = new BufferedInputStream(new FileInputStream(src), BUFFER_SIZE);
+             OutputStream out = new BufferedOutputStream(new FileOutputStream(dst, false), BUFFER_SIZE)) {
+            byte[] buf = new byte[BUFFER_SIZE];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.flush();
+            deleteIfExists(src);
+            return true;
+        } catch (Throwable t) {
+            deleteIfExists(dst);
+            return false;
+        }
+    }
+
+    private static void deleteIfExists(File f) {
+        if (f != null && f.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+    }
+
+    private static void js(Activity a, String state, int pct) {
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            try {
+                WebView wv = a.findViewById(R.id.webview);
+                if (wv == null) return;
+                String escaped = state.replace("\\", "\\\\").replace("'", "\\'");
+                wv.evaluateJavascript("if(window.onNoorUpdateState)window.onNoorUpdateState('" + escaped + "'," + pct + ");", null);
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private static void toast(Activity a, String msg) {
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            try {
+                Toast.makeText(a, msg, Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) {}
+        });
+    }
+}
