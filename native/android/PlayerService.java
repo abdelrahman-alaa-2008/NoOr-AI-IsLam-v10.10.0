@@ -70,7 +70,8 @@ public class PlayerService extends Service {
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         Notification.Builder nb = android.os.Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         Notification n = nb
-                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setSmallIcon(getApplicationInfo().icon)
+                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon))
                 .setContentTitle(title)
                 .setContentText(artist)
                 .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))

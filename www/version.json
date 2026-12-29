@@ -1,9 +1,9 @@
 {
-  "version": "10.10.1",
-  "latestVersion": "10.10.1",
+  "version": "10.10.3",
+  "latestVersion": "10.10.3",
   "title": "يوجد تحديث",
-  "message": "تحديث 10.10.1: مصحف بملء الشاشة، مشاهد جديدة، مشغّل أوسع، مشاركة التطبيق، وتنقية قائمة الابتهالات.",
-  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.10.1/Noor-Islam-Android.apk",
-  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.10.1",
-  "versionCode": 101001
+  "message": "تحديث 10.10.3: قائمة ابتهالات بالأسماء، مقاطع أطول، أذكار السفر كاملة، وصف المشهد.",
+  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.10.3/Noor-Islam-Android.apk",
+  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/tag/v10.10.3",
+  "versionCode": 101003
 }
