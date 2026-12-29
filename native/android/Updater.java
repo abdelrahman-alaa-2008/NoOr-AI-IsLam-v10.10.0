@@ -15,12 +15,17 @@ import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
+
+import com.getcapacitor.Bridge;
+import com.getcapacitor.BridgeActivity;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -707,11 +712,38 @@ final class Updater {
         }
     }
 
+    private static WebView findWebView(Activity a) {
+        if (a == null) return null;
+        if (a instanceof BridgeActivity) {
+            Bridge bridge = ((BridgeActivity) a).getBridge();
+            if (bridge != null && bridge.getWebView() != null) {
+                return bridge.getWebView();
+            }
+        }
+        View root = a.findViewById(android.R.id.content);
+        if (root instanceof ViewGroup) {
+            return findWebViewRecursive((ViewGroup) root);
+        }
+        return null;
+    }
+
+    private static WebView findWebViewRecursive(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof WebView) return (WebView) child;
+            if (child instanceof ViewGroup) {
+                WebView found = findWebViewRecursive((ViewGroup) child);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private static void js(Activity a, String state, int pct) {
         if (a == null) return;
         a.runOnUiThread(() -> {
             try {
-                WebView wv = a.findViewById(R.id.webview);
+                WebView wv = findWebView(a);
                 if (wv == null) return;
                 String escaped = state.replace("\\", "\\\\").replace("'", "\\'");
                 wv.evaluateJavascript("if(window.onNoorUpdateState)window.onNoorUpdateState('" + escaped + "'," + pct + ");", null);
