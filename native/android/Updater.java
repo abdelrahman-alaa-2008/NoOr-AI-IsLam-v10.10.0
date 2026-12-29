@@ -198,20 +198,22 @@ final class Updater {
     }
 
     private static boolean isAllowedApkUrl(String url) {
-        return url != null && (
-                url.startsWith(APK_PREFIX) ||
-                url.startsWith(APK_PREFIX_10102) ||
-                url.startsWith(APK_PREFIX_10100) ||
-                url.startsWith(APK_PREFIX_RENAMED) ||
-                url.startsWith(APK_PREFIX_OLD) ||
-                url.startsWith(APK_PREFIX_PREV) ||
-                url.startsWith(APK_PREFIX_998)
-        );
+        if (url == null) return false;
+        String u = url.trim();
+        return u.startsWith(APK_PREFIX)
+                || u.startsWith(APK_PREFIX_10102)
+                || u.startsWith(APK_PREFIX_10100)
+                || u.startsWith(APK_PREFIX_RENAMED)
+                || u.startsWith(APK_PREFIX_OLD)
+                || u.startsWith(APK_PREFIX_PREV)
+                || u.startsWith(APK_PREFIX_998);
     }
 
-    static void start(final Activity a, final String url) {
+    static void start(final Activity a, final String rawUrl) {
         if (busy || android.os.SystemClock.elapsedRealtime() - lastHandoffMs < 15000L) return;
+        final String url = rawUrl == null ? null : rawUrl.trim();
         if (!isAllowedApkUrl(url)) {
+            android.util.Log.w("noor", "rejected apk url: " + url);
             js(a, "error", 0);
             toast(a, "رابط التحديث غير صالح");
             return;
