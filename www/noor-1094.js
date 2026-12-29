@@ -1,7 +1,7 @@
 /* Noor Islam 10.9.6: البحث في المقتطفات، الإعدادات والقائمة، اللغة، أثر الضغط */
 (function () {
   'use strict';
-  var REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8';
+  var REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0';
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; }
   function get(url) {
@@ -254,7 +254,7 @@
       });
       var cached = stored();
       Object.keys(api.state.ibtihalatCache).forEach(function (k) { cached = cached.concat(api.state.ibtihalatCache[k]); });
-      cached.forEach(function (t) {
+      cached.filter(function (t) { return t && window.noorIbtOk && window.noorIbtOk(t.title, '', t.creator, t.description, t.identifier); }).forEach(function (t) {
         var m = mubtahilOf(t.creator);
         if (has([t.title, t.creator, t.description || '', m ? m.name : ''].join(' '), w)) add(t.title, m, t.creator, 'محلي', function () { playTrack(loc, t, m); });
       });
@@ -268,7 +268,7 @@
     /* ---- الإنترنت: واجهة archive.org الحية ---- */
     var seq = 0;
     function ask(q) {
-      var url = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=description&sort[]=downloads+desc&rows=40&output=json';
+      var url = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=description&fl[]=subject&sort[]=downloads+desc&rows=40&output=json';
       return get(url).then(function (j) { return (j.response && j.response.docs) || []; });
     }
     function online() {
@@ -299,7 +299,7 @@
           if (seen[x.identifier]) return; seen[x.identifier] = 1;
           var str = function (v) { return Array.isArray(v) ? v.join(' ') : String(v || ''); };
           var title = str(x.title) || x.identifier;
-          if (/(^|\s)(سورة|تلاوة)\s/.test(title)) return;
+          if (!window.noorIbtOk || !window.noorIbtOk(title, x.subject, x.creator, x.description, x.identifier)) return;
           found.push({ identifier: x.identifier, title: title, creator: str(x.creator) || 'غير مذكور', description: str(x.description).replace(/<[^>]*>/g, ' ').slice(0, 300) });
         }); });
         remember(found);

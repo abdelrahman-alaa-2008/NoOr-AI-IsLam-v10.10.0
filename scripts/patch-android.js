@@ -84,13 +84,13 @@ if (fs.existsSync(vg)) {
   const bg = 'android/app/build.gradle';
   let g = fs.readFileSync(bg, 'utf8');
   g = g
-    .replace(/versionCode\s+\d+/, 'versionCode 101000')
-    .replace(/versionName\s+"[^"]*"/, 'versionName "10.10.0"');
+    .replace(/versionCode\s+\d+/, 'versionCode 101001')
+    .replace(/versionName\s+"[^"]*"/, 'versionName "10.10.1"');
   fs.writeFileSync(bg, g);
-  if (!/versionName "10\.10\.0"/.test(g) || !/versionCode 101000/.test(g)) {
+  if (!/versionName "10\.10\.1"/.test(g) || !/versionCode 101001/.test(g)) {
     throw new Error('تعذّر ضبط رقم الإصدار في build.gradle');
   }
-  console.log('android version -> 10.10.0 (101000)');
+  console.log('android version -> 10.10.1 (101001)');
 }
 
 console.log('android patched');
@@ -168,7 +168,7 @@ console.log('android patched');
   fs.mkdirSync('android/app/src/main/res/xml', { recursive: true });
   fs.writeFileSync(
     'android/app/src/main/res/xml/noor_file_paths.xml',
-    '<?xml version="1.0" encoding="utf-8"?>\n<paths><external-files-path name="updates" path="updates/" /></paths>\n'
+    '<?xml version="1.0" encoding="utf-8"?>\n<paths><external-files-path name="updates" path="updates/" /><cache-path name="share" path="share/" /></paths>\n'
   );
 
   // كتلة <queries> واحدة فقط — تُدمج الاستعلامات الناقصة داخل الكتلة الموجودة بدل إنشاء كتلة جديدة

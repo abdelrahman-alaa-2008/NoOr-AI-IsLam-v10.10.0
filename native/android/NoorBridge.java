@@ -209,6 +209,46 @@ public class NoorBridge {
             openAppSettings();
             return false;
         }
+        /* 10.10.1: مشاركة ملف APK المثبّت كاملاً */
+        private volatile boolean sharing = false;
+        @JavascriptInterface public void shareApp() {
+            if (sharing) return;
+            sharing = true;
+            new Thread(() -> {
+                try {
+                    android.content.pm.ApplicationInfo ai = b.ctx.getApplicationInfo();
+                    if (ai.splitSourceDirs != null && ai.splitSourceDirs.length > 0) throw new IllegalStateException("split apk");
+                    String ver = b.ctx.getPackageManager().getPackageInfo(b.ctx.getPackageName(), 0).versionName;
+                    File dir = new File(b.ctx.getCacheDir(), "share");
+                    if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("no share dir");
+                    File apk = new File(dir, "Noor-Islam-" + ver + ".apk");
+                    File src = new File(ai.sourceDir);
+                    try (InputStream in = new java.io.FileInputStream(src); OutputStream out = new FileOutputStream(apk)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    }
+                    Uri uri = androidx.core.content.FileProvider.getUriForFile(b.ctx, b.ctx.getPackageName() + ".noorfp", apk);
+                    Intent send = new Intent(Intent.ACTION_SEND)
+                            .setType("application/vnd.android.package-archive")
+                            .putExtra(Intent.EXTRA_STREAM, uri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    send.setClipData(android.content.ClipData.newRawUri("apk", uri));
+                    Intent chooser = Intent.createChooser(send, "مشاركة التطبيق");
+                    chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    b.act.runOnUiThread(() -> {
+                        try { b.act.startActivity(chooser); }
+                        catch (Exception e) { Toast.makeText(b.ctx, "تعذّر فتح قائمة المشاركة", Toast.LENGTH_LONG).show(); }
+                    });
+                } catch (Exception e) {
+                    android.util.Log.w("noor", "share apk", e);
+                    b.act.runOnUiThread(() -> Toast.makeText(b.ctx, "تعذّر تجهيز ملف التطبيق للمشاركة", Toast.LENGTH_LONG).show());
+                } finally {
+                    sharing = false;
+                }
+            }, "noor-share").start();
+        }
+
         @JavascriptInterface public void testSalawat() { Scheduler.testSalawat(b.ctx); }
         @JavascriptInterface public void installUpdate(String url) { Updater.start(b.act, url); }
         @JavascriptInterface public boolean canInstallPackages() { return Updater.canInstall(b.act); }

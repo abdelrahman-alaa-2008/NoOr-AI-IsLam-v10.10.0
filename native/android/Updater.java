@@ -52,13 +52,14 @@ final class Updater {
     private static final int READ_TIMEOUT_MS = 60000;
     private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
 
-    private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8";
+    private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0";
     private static final String APK_PREFIX = "https://github.com/" + REPO + "/releases/download/";
     // الاسم الجديد للمستودع إن أعيدت تسميته (القديم يظل يعمل بإعادة التوجيه)
     private static final String APK_PREFIX_RENAMED = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.5/releases/download/";
     // رابط version.json يبقى على v10.9.4 لتوافق النسخ القديمة
     private static final String APK_PREFIX_OLD = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/";
     private static final String APK_PREFIX_PREV = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.7/releases/download/";
+    private static final String APK_PREFIX_998 = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8/releases/download/";
     static final String EXTRA_UPDATE = "noor_update_now";
     private static final int NOTIFY_ID = 100904;
 
@@ -188,7 +189,7 @@ final class Updater {
 
     static void start(final Activity a, final String url) {
         if (busy || android.os.SystemClock.elapsedRealtime() - lastHandoffMs < 15000L) return;
-        if (url == null || !(url.startsWith(APK_PREFIX) || url.startsWith(APK_PREFIX_RENAMED) || url.startsWith(APK_PREFIX_OLD) || url.startsWith(APK_PREFIX_PREV))) {
+        if (url == null || !(url.startsWith(APK_PREFIX) || url.startsWith(APK_PREFIX_RENAMED) || url.startsWith(APK_PREFIX_OLD) || url.startsWith(APK_PREFIX_PREV) || url.startsWith(APK_PREFIX_998))) {
             js(a, "error", 0);
             toast(a, "رابط التحديث غير صالح");
             return;
