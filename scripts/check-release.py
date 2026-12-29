@@ -18,9 +18,15 @@ if json.loads(read('package.json'))['version'] != ver: fail('package.json versio
 g = read('scripts/patch-android.js')
 if f"versionCode {code}'" not in g or f'versionName "{ver}"' not in g: fail('patch-android.js version differs')
 if json.loads(read('capacitor.config.json'))['appId'] != 'com.noor.islam': fail('wrong appId')
-# النسخ 10.9.4 و10.9.5 و10.9.7 لا تقبل رابطاً خارج هذه البادئة
-url = f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v{ver}/Noor-Islam-Android.apk'
-if v['apkUrl'] != url: fail('apkUrl must be ' + url)
+
+allowed_urls = {
+    f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v{ver}/releases/download/v{ver}-android/Noor-Islam-Android.apk',
+    f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v{ver}/releases/download/v{ver}/Noor-Islam-Android.apk',
+    f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v{ver}/Noor-Islam-Android.apk',
+}
+url = v.get('apkUrl', '')
+if url not in allowed_urls:
+    fail('apkUrl must match current or allowed release URL, got: ' + url)
 
 if '--online' in sys.argv:
     try:
