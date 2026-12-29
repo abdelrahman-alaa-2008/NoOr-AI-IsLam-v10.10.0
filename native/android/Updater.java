@@ -59,7 +59,8 @@ final class Updater {
     private static final int CONNECT_TIMEOUT_MS = 20000;
     private static final int READ_TIMEOUT_MS = 60000;
     private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
-    private static final int DOWNLOAD_PARTS = 4;
+    private static final int DOWNLOAD_PARTS = 6;
+    private static final int PART_ATTEMPTS = 3;
     private static final long MIN_CHUNKED_SIZE = 4L * 1024L * 1024L;
 
     private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3";
@@ -426,69 +427,58 @@ final class Updater {
                 long start = starts[idx];
                 long end = ends[idx];
                 long expected = end - start + 1L;
-                long existing = parts[idx].exists() ? parts[idx].length() : 0L;
-                if (existing > expected) {
-                    deleteIfExists(parts[idx]);
-                    existing = 0L;
-                }
-                if (existing == expected) {
-                    downloaded.addAndGet(expected);
-                    return;
-                }
+                if (parts[idx].length() > expected) deleteIfExists(parts[idx]);
+                downloaded.addAndGet(parts[idx].length()); // ما نزل سابقاً يُحسب في النسبة
 
-                HttpURLConnection c = null;
-                try {
-                    c = openHttp(target);
-                    c.setInstanceFollowRedirects(true);
-                    c.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                    c.setReadTimeout(READ_TIMEOUT_MS);
-                    c.setRequestProperty("User-Agent", "NoorIslam-Android");
-                    c.setRequestProperty("Accept", "application/octet-stream");
-                    c.setRequestProperty("Accept-Encoding", "identity");
-                    c.setRequestProperty("Range", "bytes=" + (start + existing) + "-" + end);
+                // كل جزء يعيد محاولته وحده ويكمل من حيث توقف، بدل إعادة الملف كله
+                for (int attempt = 1; attempt <= PART_ATTEMPTS && !failed.get(); attempt++) {
+                    long partGot = parts[idx].length();
+                    if (partGot == expected) return;
+                    HttpURLConnection c = null;
+                    try {
+                        if (attempt > 1) Thread.sleep(1000L * attempt);
+                        c = openHttp(target);
+                        c.setInstanceFollowRedirects(true);
+                        c.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                        c.setReadTimeout(READ_TIMEOUT_MS);
+                        c.setRequestProperty("User-Agent", "NoorIslam-Android");
+                        c.setRequestProperty("Accept", "application/octet-stream");
+                        c.setRequestProperty("Accept-Encoding", "identity");
+                        c.setRequestProperty("Range", "bytes=" + (start + partGot) + "-" + end);
 
-                    int code = c.getResponseCode();
-                    String type = c.getContentType();
-                    if (type != null && type.toLowerCase(Locale.ROOT).startsWith("text/")) {
-                        failed.set(true);
-                        return;
-                    }
-                    boolean append = true;
-                    if (code != HttpURLConnection.HTTP_PARTIAL) { // 200 = الملف كله وليس الجزء المطلوب
-                        failed.set(true);
-                        return;
-                    }
+                        // نقبل 206 فقط وبنفس نقطة البداية المطلوبة، وإلا يتلف الملف
+                        String range = c.getResponseCode() == HttpURLConnection.HTTP_PARTIAL
+                                ? c.getHeaderField("Content-Range") : null;
+                        if (range == null || !range.startsWith("bytes " + (start + partGot) + "-")) continue;
 
-                    long partGot = existing;
-                    try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
-                         FileOutputStream fos = new FileOutputStream(parts[idx], append)) {
-                        byte[] buf = new byte[BUFFER_SIZE];
-                        int n;
-                        while (!failed.get() && (n = in.read(buf)) > 0) {
-                            long remain = expected - partGot;
-                            if (remain <= 0) break;
-                            int toWrite = (int) Math.min(remain, n);
-                            fos.write(buf, 0, toWrite);
-                            partGot += toWrite;
-                            long sum = downloaded.addAndGet(toWrite);
-                            int pct = (int) Math.min(99L, (sum * 100L) / total);
-                            long now = android.os.SystemClock.elapsedRealtime();
-                            synchronized (uiLock) {
-                                if ((pct - lastPct[0] >= 2 || pct >= 99) && (now - lastUi[0] >= 500L || pct >= 99)) {
-                                    lastPct[0] = pct;
-                                    lastUi[0] = now;
-                                    js(a, "downloading", pct);
+                        try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
+                             FileOutputStream fos = new FileOutputStream(parts[idx], true)) {
+                            byte[] buf = new byte[BUFFER_SIZE];
+                            int n;
+                            while (!failed.get() && partGot < expected && (n = in.read(buf)) > 0) {
+                                int toWrite = (int) Math.min(expected - partGot, n);
+                                fos.write(buf, 0, toWrite);
+                                partGot += toWrite;
+                                long sum = downloaded.addAndGet(toWrite);
+                                int pct = (int) Math.min(99L, (sum * 100L) / total);
+                                long now = android.os.SystemClock.elapsedRealtime();
+                                synchronized (uiLock) {
+                                    if (pct > lastPct[0] && (now - lastUi[0] >= 500L || pct >= 99)) {
+                                        lastPct[0] = pct;
+                                        lastUi[0] = now;
+                                        js(a, "downloading", pct);
+                                    }
                                 }
                             }
+                            fos.getFD().sync();
                         }
-                        fos.getFD().sync();
+                    } catch (Throwable t) {
+                        android.util.Log.w("noor", "part " + idx + " attempt " + attempt, t);
+                    } finally {
+                        if (c != null) c.disconnect();
                     }
-                    if (partGot != expected) failed.set(true);
-                } catch (Throwable t) {
-                    failed.set(true);
-                } finally {
-                    if (c != null) c.disconnect();
                 }
+                if (parts[idx].length() != expected) failed.set(true);
             }, "noor-dl-" + i);
             workers[i].start();
         }
