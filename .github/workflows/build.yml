@@ -246,7 +246,7 @@ jobs:
           name: windows-dist
           path: dist/*.exe
 
-  release:
+  release-android:
     permissions:
       contents: write
     if: ${{ !cancelled() && needs.android.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
@@ -264,48 +264,74 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.3') }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.3') }}
         run: |
+          RELEASE_TAG="${BASE_TAG}-android"
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
-            # بلا --clobber: لا نستبدل APK منشوراً (يفشل لو كان موجوداً)
-            gh release upload "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO"
+            gh release upload "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --clobber
           else
-            gh release create "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --title "$RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
+            gh release create "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --title "Android $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
           fi
           gh release download "$RELEASE_TAG" -R "$REPO" -p Noor-Islam-Android.apk -D published
           cmp out/Noor-Islam-Android.apk published/Noor-Islam-Android.apk
 
-  release-extras:
+  release-ios:
     permissions:
       contents: write
-    if: ${{ !cancelled() && needs.release.result == 'success' && (needs.ios.result == 'success' || needs.windows.result == 'success') }}
-    needs: [release, ios, windows]
+    if: ${{ !cancelled() && needs.ios.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    needs: [ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
       - uses: actions/download-artifact@v8
-        if: needs.ios.result == 'success'
         with:
           name: ios-ipa
           path: out/ios
-      - uses: actions/download-artifact@v8
-        if: needs.windows.result == 'success'
-        with:
-          name: windows-dist
-          path: out/win
-      - name: Upload iOS / Windows assets to the same Release
+      - name: Publish GitHub Release (iOS)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.3') }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.3') }}
+        run: |
+          RELEASE_TAG="${BASE_TAG}-ios"
+          if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" out/ios/*.ipa -R "$REPO" --clobber
+          else
+            gh release create "$RELEASE_TAG" out/ios/*.ipa -R "$REPO" --title "iOS $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
+          fi
+
+  release-windows:
+    permissions:
+      contents: write
+    if: ${{ !cancelled() && needs.windows.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    needs: [windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-dist
+          path: out/win
+      - name: Publish GitHub Release (Windows)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.3') }}
         run: |
           set -euo pipefail
           shopt -s nullglob
-          files=(out/ios/*.ipa out/win/*.exe)
-          if [ "${#files[@]}" -gt 0 ]; then
+          files=(out/win/*.exe)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "no windows exe artifacts found"
+            exit 0
+          fi
+          RELEASE_TAG="${BASE_TAG}-windows"
+          if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${files[@]}" -R "$REPO" --clobber
           else
-            echo "no extra assets to upload"
+            gh release create "$RELEASE_TAG" "${files[@]}" -R "$REPO" --title "Windows $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
           fi
