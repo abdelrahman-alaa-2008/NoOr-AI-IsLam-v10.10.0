@@ -6138,7 +6138,7 @@ window.noorConfirm=function(detail){return new Promise(function(ok){
             box.innerHTML = `
                 <button id="in-btn" class="${UI.btn} w-full">ثبّت التطبيق على هذا الجهاز</button>
                 <p id="in-status" class="text-center font-bold"></p>
-                <a id="in-win" href="https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0/releases/download/v10.10.3/Noor.Islam.10.10.3.exe" rel="noopener" class="${UI.alt} block text-center">تنزيل نسخة ويندوز (.exe)</a>
+                <a id="in-win" href="https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3/releases/download/v10.10.3-windows/Noor.Islam.10.10.3.exe" rel="noopener" class="${UI.alt} block text-center">تنزيل نسخة ويندوز (.exe)</a>
                 <div class="${UI.card} space-y-2 text-sm leading-loose">
                     <p><b>أندرويد:</b> افتح رابط الموقع في Chrome، ثم من القائمة ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>
                     <p><b>ويندوز:</b> افتح رابط الموقع في Edge أو Chrome، ثم اضغط أيقونة التثبيت في شريط العنوان.</p>
@@ -11251,7 +11251,7 @@ body.noor-track-off #noor-pg .pg-ay.on{background:transparent!important;box-shad
   const CURRENT_VERSION = "10.10.3";
   /* داخل تطبيق الأندرويد ملف version.json المدمج هو نفسه نسخة التطبيق، فلا يظهر تحديث أبداً.
      لذلك يقرأ التطبيق الأصلي الملف من المستودع على الإنترنت (غيّر GH_REPO لو تغيّر اسم المستودع). */
-  const GH_REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0";
+  const GH_REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3";
   const isNativeApp0 = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
   const isDesktopApp0 = !!(window.NoorDesktop && window.NoorDesktop.isDesktop) || /Electron/i.test(navigator.userAgent || "");
   const VERSION_URL = "https://raw.githubusercontent.com/" + GH_REPO + "/main/version.json";
@@ -11316,7 +11316,7 @@ body.noor-track-off #noor-pg .pg-ay.on{background:transparent!important;box-shad
         return;
       }
       if (plat === "ios" || (isDesktopApp0 && !isNativeApp)) {
-        window.open(data.releaseUrl || ("https://github.com/" + GH_REPO + "/releases/latest"), "_blank");
+        window.open((plat === "ios" ? data.iosReleaseUrl : isDesktopApp0 ? data.windowsReleaseUrl : null) || data.releaseUrl || ("https://github.com/" + GH_REPO + "/releases"), "_blank");
         updateBtn.disabled = false;
         updateBtn.textContent = "حدّث الآن";
         return;
@@ -11337,7 +11337,7 @@ body.noor-track-off #noor-pg .pg-ay.on{background:transparent!important;box-shad
           return;
         }
         /* لا تنزيل APK عبر المتصفح من داخل التطبيق: نفتح صفحة الإصدار */
-        window.open(data.releaseUrl || ("https://github.com/" + GH_REPO + "/releases/latest"), "_blank");
+        window.open((plat === "ios" ? data.iosReleaseUrl : isDesktopApp0 ? data.windowsReleaseUrl : null) || data.releaseUrl || ("https://github.com/" + GH_REPO + "/releases"), "_blank");
         updateBtn.disabled = false;
         updateBtn.textContent = "حدّث الآن";
         return;

@@ -270,7 +270,7 @@ jobs:
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --clobber
           else
-            gh release create "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --title "Android $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
+            gh release create "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --title "Android $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes --latest=false
           fi
           gh release download "$RELEASE_TAG" -R "$REPO" -p Noor-Islam-Android.apk -D published
           cmp out/Noor-Islam-Android.apk published/Noor-Islam-Android.apk
@@ -299,7 +299,7 @@ jobs:
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" out/ios/*.ipa -R "$REPO" --clobber
           else
-            gh release create "$RELEASE_TAG" out/ios/*.ipa -R "$REPO" --title "iOS $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
+            gh release create "$RELEASE_TAG" out/ios/*.ipa -R "$REPO" --title "iOS $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes --latest=false
           fi
 
   release-windows:
@@ -332,6 +332,7 @@ jobs:
           RELEASE_TAG="${BASE_TAG}-windows"
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${files[@]}" -R "$REPO" --clobber
+            gh release edit "$RELEASE_TAG" -R "$REPO" --latest
           else
-            gh release create "$RELEASE_TAG" "${files[@]}" -R "$REPO" --title "Windows $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
+            gh release create "$RELEASE_TAG" "${files[@]}" -R "$REPO" --title "Windows $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes --latest
           fi

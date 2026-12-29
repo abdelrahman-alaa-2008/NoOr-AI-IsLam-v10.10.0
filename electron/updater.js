@@ -3,7 +3,7 @@ const { app, net, shell, Notification, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0';
+const REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3';
 let busy = false, notified = '';
 
 const code = (v) => { const p = String(v).replace(/^v/, '').split('.').map(Number); return p[0] * 10000 + p[1] * 100 + p[2]; };
@@ -19,8 +19,8 @@ function open(url) {
   });
 }
 
-async function latest() {
-  const res = await open(`https://api.github.com/repos/${REPO}/releases/latest`);
+async function release(tag) {
+  const res = await open(`https://api.github.com/repos/${REPO}/releases/tags/${tag}-windows`);
   const body = await new Promise((ok, no) => { const a = []; res.on('data', (d) => a.push(d)); res.on('end', () => ok(Buffer.concat(a))); res.on('error', no); });
   return JSON.parse(body.toString('utf8'));
 }
@@ -31,10 +31,15 @@ async function latestCode() {
     const res = await open(`https://raw.githubusercontent.com/${REPO}/main/version.json?t=${Date.now()}`);
     const body = await new Promise((ok, no) => { const a = []; res.on('data', (d) => a.push(d)); res.on('end', () => ok(Buffer.concat(a))); res.on('error', no); });
     const j = JSON.parse(body.toString('utf8'));
-    return { code: Number(j.versionCode) || code(j.version), tag: 'v' + j.version };
+    return { code: Number(j.versionCode) || code(j.version), tag: 'v' + j.version, exe: j.windowsExeUrl, page: j.windowsReleaseUrl };
   } catch (e) {
-    const rel = await latest();
-    return { code: code(rel.tag_name), tag: rel.tag_name };
+    // احتياطاً: أحدث إصدار وسمه ينتهي بـ -windows (وليس /releases/latest)
+    const res = await open(`https://api.github.com/repos/${REPO}/releases?per_page=30`);
+    const body = await new Promise((ok, no) => { const a = []; res.on('data', (d) => a.push(d)); res.on('end', () => ok(Buffer.concat(a))); res.on('error', no); });
+    const rel = JSON.parse(body.toString('utf8')).find((r) => /^v[\d.]+-windows$/.test(r.tag_name));
+    if (!rel) throw new Error('no windows release');
+    const tag = rel.tag_name.replace('-windows', '');
+    return { code: code(tag), tag };
   }
 }
 
@@ -62,10 +67,15 @@ async function install(getWin) {
   if (busy) return { ok: true, message: 'التنزيل جارٍ...' };
   busy = true;
   try {
-    if ((await latestCode()).code <= code(app.getVersion())) return { ok: false, message: 'أنت على أحدث إصدار' };
-    const rel = await latest();
-    const asset = rel.assets.find((a) => /setup.*\.exe$/i.test(a.name));
-    if (process.platform !== 'win32' || !asset) { shell.openExternal(rel.html_url); return { ok: false, message: 'فُتحت صفحة الإصدار' }; }
+    const info = await latestCode();
+    if (info.code <= code(app.getVersion())) return { ok: false, message: 'أنت على أحدث إصدار' };
+    const page = info.page || `https://github.com/${REPO}/releases/tag/${info.tag}-windows`;
+    let asset;
+    try {
+      const rel = await release(info.tag); // للحجم والبصمة
+      asset = rel.assets.find((a) => a.browser_download_url === info.exe) || rel.assets.find((a) => /setup.*\.exe$/i.test(a.name));
+    } catch (e) { console.warn('[noor] windows release', e.message); }
+    if (process.platform !== 'win32' || !asset) { shell.openExternal(page); return { ok: false, message: 'فُتحت صفحة الإصدار' }; }
     const err = await shell.openPath(await download(asset, getWin()));
     if (err) throw new Error(err);
     setTimeout(() => app.quit(), 1500); // يحرّر الملفات للمثبّت

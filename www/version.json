@@ -3,7 +3,10 @@
   "latestVersion": "10.10.3",
   "title": "يوجد تحديث",
   "message": "تحديث 10.10.3: قائمة ابتهالات بالأسماء، مقاطع أطول، أذكار السفر كاملة، وصف المشهد.",
-  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3/releases/download/v10.10.3-android/Noor-Islam-Android.apk",
-  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3/releases/tag/v10.10.3-android",
-  "versionCode": 101003
+  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.10.3-android/Noor-Islam-Android.apk",
+  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3/releases",
+  "versionCode": 101003,
+  "windowsExeUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3/releases/download/v10.10.3-windows/Noor.Islam.Setup.10.10.3.exe",
+  "windowsReleaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3/releases/tag/v10.10.3-windows",
+  "iosReleaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3/releases/tag/v10.10.3-ios"
 }

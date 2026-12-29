@@ -20,6 +20,7 @@ if f"versionCode {code}'" not in g or f'versionName "{ver}"' not in g: fail('pat
 if json.loads(read('capacitor.config.json'))['appId'] != 'com.noor.islam': fail('wrong appId')
 
 allowed_urls = {
+    f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v{ver}-android/Noor-Islam-Android.apk',
     f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v{ver}/releases/download/v{ver}-android/Noor-Islam-Android.apk',
     f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v{ver}/releases/download/v{ver}/Noor-Islam-Android.apk',
     f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v{ver}/Noor-Islam-Android.apk',

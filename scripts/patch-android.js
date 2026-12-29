@@ -109,6 +109,7 @@ console.log('android patched');
       const fullSrc = path.join(src, f);
       if (fs.statSync(fullSrc).isFile()) {
         fs.copyFileSync(fullSrc, path.join(dst, f));
+        if (!fs.readFileSync(fullSrc).equals(fs.readFileSync(path.join(dst, f)))) throw new Error('نسخ ناقص: ' + f);
       }
     }
   }

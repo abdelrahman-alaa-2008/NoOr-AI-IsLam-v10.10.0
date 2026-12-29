@@ -63,13 +63,6 @@ final class Updater {
     private static final long MIN_CHUNKED_SIZE = 4L * 1024L * 1024L;
 
     private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3";
-    private static final String APK_PREFIX = "https://github.com/" + REPO + "/releases/download/";
-    private static final String APK_PREFIX_10102 = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.2/releases/download/";
-    private static final String APK_PREFIX_10100 = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0/releases/download/";
-    private static final String APK_PREFIX_RENAMED = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.5/releases/download/";
-    private static final String APK_PREFIX_OLD = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/";
-    private static final String APK_PREFIX_PREV = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.7/releases/download/";
-    private static final String APK_PREFIX_998 = "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.8/releases/download/";
     static final String EXTRA_UPDATE = "noor_update_now";
     private static final int NOTIFY_ID = 100904;
 
@@ -90,15 +83,20 @@ final class Updater {
             JSONObject j = new JSONObject(httpText("https://raw.githubusercontent.com/" + REPO + "/main/version.json?t=" + System.currentTimeMillis()));
             return new Release(j.getString("version"), j.getLong("versionCode"), j.getString("apkUrl"));
         } catch (Exception first) {
-            JSONObject j = new JSONObject(httpText("https://api.github.com/repos/" + REPO + "/releases/latest"));
-            String v = j.getString("tag_name").replaceFirst("^v", "").replaceFirst("-(android|ios|windows)$", "");
-            String[] p = v.split("\\.");
-            long code = Integer.parseInt(p[0]) * 10000L + Integer.parseInt(p[1]) * 100L + Integer.parseInt(p[2]);
-            JSONArray assets = j.getJSONArray("assets");
-            for (int i = 0; i < assets.length(); i++) {
-                JSONObject a = assets.getJSONObject(i);
-                if ("Noor-Islam-Android.apk".equals(a.getString("name"))) {
-                    return new Release(v, code, a.getString("browser_download_url"));
+            JSONArray releases = new JSONArray(httpText("https://api.github.com/repos/" + REPO + "/releases?per_page=30"));
+            for (int r = 0; r < releases.length(); r++) {
+                JSONObject rel = releases.getJSONObject(r);
+                String tag = rel.getString("tag_name");
+                if (!tag.matches("v\\d+\\.\\d+\\.\\d+-android")) continue;
+                String v = tag.substring(1, tag.indexOf('-'));
+                String[] p = v.split("\\.");
+                long code = Integer.parseInt(p[0]) * 10000L + Integer.parseInt(p[1]) * 100L + Integer.parseInt(p[2]);
+                JSONArray assets = rel.getJSONArray("assets");
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    if ("Noor-Islam-Android.apk".equals(a.getString("name"))) {
+                        return new Release(v, code, a.getString("browser_download_url"));
+                    }
                 }
             }
             throw first;
@@ -197,16 +195,13 @@ final class Updater {
         }
     }
 
+    // كل أسماء المستودع القديمة والجديدة (GitHub يعيد توجيهها)، بلا حساسية لحالة الأحرف
+    private static final java.util.regex.Pattern ALLOWED_APK = java.util.regex.Pattern.compile(
+            "^https://github\\.com/abdelrahman-alaa-2008/noor-ai-islam-v\\d+\\.\\d+\\.\\d+/releases/download/[^/?#]+/noor-islam-android\\.apk$",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
     private static boolean isAllowedApkUrl(String url) {
-        if (url == null) return false;
-        String u = url.trim();
-        return u.startsWith(APK_PREFIX)
-                || u.startsWith(APK_PREFIX_10102)
-                || u.startsWith(APK_PREFIX_10100)
-                || u.startsWith(APK_PREFIX_RENAMED)
-                || u.startsWith(APK_PREFIX_OLD)
-                || u.startsWith(APK_PREFIX_PREV)
-                || u.startsWith(APK_PREFIX_998);
+        return url != null && ALLOWED_APK.matcher(url.trim()).matches();
     }
 
     static void start(final Activity a, final String rawUrl) {
@@ -415,7 +410,7 @@ final class Updater {
         for (int i = 0; i < DOWNLOAD_PARTS; i++) {
             starts[i] = i * chunk;
             ends[i] = (i == DOWNLOAD_PARTS - 1) ? (total - 1L) : ((i + 1) * chunk - 1L);
-            parts[i] = new File(parent, out.getName() + ".p" + i);
+            parts[i] = new File(parent, out.getName() + "." + total + ".p" + i);
         }
 
         final AtomicLong downloaded = new AtomicLong(0L);
@@ -458,12 +453,11 @@ final class Updater {
                         failed.set(true);
                         return;
                     }
-                    boolean append = (code == HttpURLConnection.HTTP_PARTIAL);
-                    if (!append && code != HttpURLConnection.HTTP_OK) {
+                    boolean append = true;
+                    if (code != HttpURLConnection.HTTP_PARTIAL) { // 200 = الملف كله وليس الجزء المطلوب
                         failed.set(true);
                         return;
                     }
-                    if (!append) existing = 0L;
 
                     long partGot = existing;
                     try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
@@ -640,7 +634,11 @@ final class Updater {
             if (manifest == null) return false;
             PackageManager pm = ctx.getPackageManager();
             PackageInfo info = pm.getPackageArchiveInfo(f.getAbsolutePath(), 0);
-            return info != null && ctx.getPackageName().equals(info.packageName);
+            if (info == null || !ctx.getPackageName().equals(info.packageName)) return false;
+            PackageInfo cur = pm.getPackageInfo(ctx.getPackageName(), 0);
+            long newCode = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            long curCode = Build.VERSION.SDK_INT >= 28 ? cur.getLongVersionCode() : cur.versionCode;
+            return newCode > curCode;
         } catch (Throwable t) {
             return false;
         }
@@ -748,7 +746,7 @@ final class Updater {
                 WebView wv = findWebView(a);
                 if (wv == null) return;
                 String escaped = state.replace("\\", "\\\\").replace("'", "\\'");
-                wv.evaluateJavascript("if(window.onNoorUpdateState)window.onNoorUpdateState('" + escaped + "'," + pct + ");", null);
+                wv.evaluateJavascript("window.__noorUpd&&window.__noorUpd('" + escaped + "'," + pct + ");", null);
             } catch (Throwable ignored) {}
         });
     }
