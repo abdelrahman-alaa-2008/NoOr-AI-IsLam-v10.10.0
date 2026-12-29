@@ -98,10 +98,10 @@ jobs:
             echo "$KS" | base64 -d > ~/.android/release.keystore
             echo "fixed keystore restored"
           elif [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            echo "::error::KEYSTORE_BASE_4 secret is missing - refusing to publish a release with a random signature (updates would fail to install)"
+            echo "::error::KEYSTORE_BASE64 secret is missing - refusing to publish a release with a random signature (updates would fail to install)"
             exit 1
           else
-            echo "::warning::KEYSTORE_BASE_64 secret is missing - the APK signature will change on every build"
+            echo "::warning::KEYSTORE_BASE64 secret is missing - the APK signature will change on every build"
           fi
       - name: Build Android release APK
         run: |
