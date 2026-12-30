@@ -169,8 +169,9 @@
         var b = el('button', { type: 'button' }, SN[v.s - 1] + ' ' + v.a + ' — ' + v.t);
         b.onclick = function (e) {
           e.stopPropagation();
-          var i = C.findIndex(function (c) { return c[1] === v.s && c[2] === v.a && c[3] === v.a; });
-          if (i < 0) { i = C.push(['سورة ' + SN[v.s - 1], v.s, v.a, v.a]) - 1; var sel = root.querySelector('#cl-sel'); sel.add(new Option(C[i][0] + ' (' + v.s + ':' + v.a + ')', i)); }
+          var to = window.noorRukuEnd ? window.noorRukuEnd(v.s, v.a) : v.a;
+          var i = C.findIndex(function (c) { return c[1] === v.s && c[2] === v.a && c[3] === to; });
+          if (i < 0) { i = C.push(['سورة ' + SN[v.s - 1], v.s, v.a, to]) - 1; var sel = root.querySelector('#cl-sel'); sel.add(new Option(C[i][0] + ' (' + v.s + ':' + v.a + (to !== v.a ? '-' + to : '') + ')', i)); }
           res.textContent = ''; play(i);
         };
         res.appendChild(b);
