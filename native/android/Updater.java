@@ -72,6 +72,7 @@ final class Updater {
     static final class Release {
         final String version, apkUrl;
         final long code;
+        String sha256 = ""; // اختياري من version.json
         Release(String version, long code, String apkUrl) {
             this.version = version;
             this.code = code;
@@ -82,7 +83,9 @@ final class Updater {
     static Release fetchLatest() throws Exception {
         try {
             JSONObject j = new JSONObject(httpText("https://raw.githubusercontent.com/" + REPO + "/main/version.json?t=" + System.currentTimeMillis()));
-            return new Release(j.getString("version"), j.getLong("versionCode"), j.getString("apkUrl"));
+            Release r = new Release(j.getString("version"), j.getLong("versionCode"), j.getString("apkUrl").trim());
+            r.sha256 = j.optString("apkSha256", "").trim();
+            return r;
         } catch (Exception first) {
             JSONArray releases = new JSONArray(httpText("https://api.github.com/repos/" + REPO + "/releases?per_page=30"));
             for (int r = 0; r < releases.length(); r++) {
@@ -237,19 +240,20 @@ final class Updater {
                     }
                 }
 
-                if (isValidApk(a, out) && sameSigner(a, out)
+                final String sha = expectedSha256(url);
+                if (isValidApk(a, out) && sameSigner(a, out) && matchesSha256(out, sha)
                         && url.equals(a.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).getString("apk_url", ""))) {
                     js(a, "installing", 100);
                     installApk(a, out);
                     return;
                 }
 
-                boolean downloadedOk = isValidApk(a, tempOut);
+                boolean downloadedOk = isValidApk(a, tempOut) && matchesSha256(tempOut, sha);
                 for (int attempt = 1; attempt <= MAX_DOWNLOAD_ATTEMPTS && !downloadedOk; attempt++) {
                     try {
                         if (attempt > 1) Thread.sleep(Math.min(6000L, 1000L * attempt));
                         downloadResumable(a, url, tempOut);
-                        downloadedOk = isValidApk(a, tempOut);
+                        downloadedOk = isValidApk(a, tempOut) && matchesSha256(tempOut, sha);
                         if (!downloadedOk) deleteIfExists(tempOut);
                     } catch (Throwable attemptErr) {
                         android.util.Log.w("noor", "download attempt " + attempt + " failed", attemptErr);
@@ -283,6 +287,35 @@ final class Updater {
                 busy = false;
             }
         }, "noor-update").start();
+    }
+
+    /** بصمة الملف المنشور إن كان version.json يذكرها لنفس الرابط، وإلا "" (لا فحص). */
+    private static String expectedSha256(String url) {
+        try {
+            Release r = fetchLatest();
+            return url.equals(r.apkUrl) ? r.sha256 : "";
+        } catch (Exception e) {
+            android.util.Log.w("noor", "no sha256", e);
+            return "";
+        }
+    }
+
+    private static boolean matchesSha256(File f, String expected) {
+        if (expected.isEmpty()) return true;
+        try (InputStream in = new FileInputStream(f)) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[BUFFER_SIZE];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            StringBuilder hex = new StringBuilder();
+            for (byte b : md.digest()) hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+            boolean same = hex.toString().equalsIgnoreCase(expected);
+            if (!same) android.util.Log.w("noor", "apk sha256 mismatch: " + hex);
+            return same;
+        } catch (Exception e) {
+            android.util.Log.w("noor", "sha256", e);
+            return false;
+        }
     }
 
     private static void installApk(Activity a, File out) {
@@ -611,6 +644,8 @@ final class Updater {
                 }
                 fos.getFD().sync();
             }
+            // انقطاع هادئ: نُبقي الملف الجزئي ليُستأنف في المحاولة التالية
+            if (total > 0 && got < total) throw new RuntimeException("incomplete download " + got + "/" + total);
             js(a, "downloading", 99);
         } finally {
             c.disconnect();
@@ -649,6 +684,14 @@ final class Updater {
 
             Set<byte[]> installedHashes = extractSignerDigests(installed);
             Set<byte[]> archiveHashes = extractSignerDigests(archive);
+            if (archiveHashes.isEmpty()) {
+                // بعض أجهزة أندرويد 9+ لا تقرأ signingInfo من ملف غير مثبّت
+                PackageInfo legacy = pm.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNATURES);
+                if (legacy != null && legacy.signatures != null) {
+                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                    for (Signature s : legacy.signatures) archiveHashes.add(md.digest(s.toByteArray()));
+                }
+            }
             if (installedHashes.isEmpty() || archiveHashes.isEmpty()) return false;
 
             for (byte[] ah : archiveHashes) {

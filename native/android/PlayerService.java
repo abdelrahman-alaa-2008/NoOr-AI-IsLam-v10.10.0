@@ -18,6 +18,7 @@ import android.webkit.WebView;
 public class PlayerService extends Service {
     static volatile WebView web;
     private static final String CH = "noor_player";
+    static volatile long posMs = 0, durMs = 0;
     private MediaSession session;
 
     private static void js(final String cmd) {
@@ -35,8 +36,11 @@ public class PlayerService extends Service {
             @Override public void onPause() { js("pause"); }
             @Override public void onSkipToNext() { js("next"); }
             @Override public void onSkipToPrevious() { js("prev"); }
+            @Override public void onSeekTo(long p) { js("seek:" + p); }
+            @Override public void onRewind() { js("rew"); }
+            @Override public void onFastForward() { js("ff"); }
             @Override public void onStop() { close(); }
-            @Override public void onCustomAction(String action, android.os.Bundle extras) { close(); }
+            @Override public void onCustomAction(String action, android.os.Bundle extras) { if ("rew".equals(action) || "ff".equals(action)) js(action); else close(); }
         });
         session.setActive(true);
     }
@@ -60,12 +64,16 @@ public class PlayerService extends Service {
         boolean playing = i.getBooleanExtra("playing", true);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist).build());
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs > 0 ? durMs : -1).build());
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
-                        | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)
+                        | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP
+                        | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD)
+                .addCustomAction("rew", "تأخير 10 ثوانٍ", android.R.drawable.ic_media_rew)
+                .addCustomAction("ff", "تقديم 10 ثوانٍ", android.R.drawable.ic_media_ff)
                 .addCustomAction("close", "إغلاق", android.R.drawable.ic_menu_close_clear_cancel)
-                .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, posMs, playing ? 1f : 0f)
                 .build());
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         Notification.Builder nb = android.os.Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
@@ -78,16 +86,21 @@ public class PlayerService extends Service {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(playing)
                 .addAction(action(android.R.drawable.ic_media_previous, "السابق", "prev"))
+                .addAction(action(android.R.drawable.ic_media_rew, "تأخير 10 ثوانٍ", "rew"))
                 .addAction(action(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
                         playing ? "إيقاف مؤقت" : "تشغيل", playing ? "pause" : "play"))
+                .addAction(action(android.R.drawable.ic_media_ff, "تقديم 10 ثوانٍ", "ff"))
                 .addAction(action(android.R.drawable.ic_media_next, "التالي", "next"))
-                .addAction(action(android.R.drawable.ic_menu_close_clear_cancel, "إغلاق", "stop"))
-                .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2))
+                .setDeleteIntent(PendingIntent.getService(this, 1, new Intent(this, PlayerService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE))
+                .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(1, 2, 3))
                 .build();
         if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(7777, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         else startForeground(7777, n);
         return START_NOT_STICKY;
     }
+
+    /** إغلاق التطبيق من قائمة التطبيقات يوقف صوت الصفحة، فلا نترك إشعار مشغّل معطّلاً. */
+    @Override public void onTaskRemoved(Intent rootIntent) { close(); super.onTaskRemoved(rootIntent); }
 
     @Override public void onDestroy() { if (session != null) session.release(); super.onDestroy(); }
     @Override public IBinder onBind(Intent i) { return null; }

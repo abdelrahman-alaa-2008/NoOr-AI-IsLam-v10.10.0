@@ -75,7 +75,12 @@ async function install(getWin) {
       const rel = await release(info.tag); // للحجم والبصمة
       asset = rel.assets.find((a) => a.browser_download_url === info.exe) || rel.assets.find((a) => /setup.*\.exe$/i.test(a.name));
     } catch (e) { console.warn('[noor] windows release', e.message); }
-    if (process.platform !== 'win32' || !asset) { shell.openExternal(page); return { ok: false, message: 'فُتحت صفحة الإصدار' }; }
+    if (process.platform !== 'win32') { shell.openExternal(page); return { ok: false, message: 'فُتحت صفحة الإصدار' }; }
+    if (!asset) {
+      // تعذّر GitHub API (حد الطلبات مثلاً): رابط مثبّت ويندوز المباشر من version.json
+      shell.openExternal(info.exe || page);
+      return { ok: false, message: info.exe ? 'بدأ تنزيل المثبّت في المتصفح' : 'فُتحت صفحة الإصدار' };
+    }
     const err = await shell.openPath(await download(asset, getWin()));
     if (err) throw new Error(err);
     setTimeout(() => app.quit(), 1500); // يحرّر الملفات للمثبّت

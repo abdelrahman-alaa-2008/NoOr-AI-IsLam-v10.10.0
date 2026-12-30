@@ -1,8 +1,7 @@
 (()=>{const K='noor_haptic',V={light:15,medium:35,strong:70,off:0},N={light:'خفيف',medium:'متوسط',strong:'قوي',off:'إيقاف'};
-const get=()=>{try{return localStorage.getItem(K)||'light'}catch(e){return'light'}};
+const get=()=>{try{return localStorage.getItem(K)||'off'}catch(e){return'off'}};
 function buzz(){const l=get();if(!V[l])return;const H=window.Capacitor?.Plugins?.Haptics;
 if(H)H.impact({style:{light:'LIGHT',medium:'MEDIUM',strong:'HEAVY'}[l]}).catch(()=>{});else navigator.vibrate?.(V[l])}
-document.addEventListener('click',e=>{if(e.target.closest('button,a,[onclick],[role=button],select,input,summary'))buzz()},true);
 const box=(css)=>{const d=document.createElement('div');d.style.cssText='position:fixed;z-index:100000;background:#0d241c;color:#f5d98b;border:1px solid #d4af37;border-radius:12px;padding:10px;text-align:center;direction:rtl;'+css;return d};
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='margin:4px;padding:6px 12px;border:1px solid #d4af37;border-radius:8px';b.onclick=f;return b};
 window.noorHaptics=()=>{const d=box('top:30%;left:8%;right:8%');d.append('📳 الاهتزاز — الحالي: '+N[get()],document.createElement('br'));

@@ -87,13 +87,13 @@ if (fs.existsSync(vg)) {
   const bg = 'android/app/build.gradle';
   let g = fs.readFileSync(bg, 'utf8');
   g = g
-    .replace(/versionCode\s+\d+/, 'versionCode 101003')
-    .replace(/versionName\s+"[^"]*"/, 'versionName "10.10.3"');
+    .replace(/versionCode\s+\d+/, 'versionCode 101004')
+    .replace(/versionName\s+"[^"]*"/, 'versionName "10.10.4"');
   fs.writeFileSync(bg, g);
-  if (!/versionName "10\.10\.3"/.test(g) || !/versionCode 101003/.test(g)) {
+  if (!/versionName "10\.10\.4"/.test(g) || !/versionCode 101004/.test(g)) {
     throw new Error('تعذّر ضبط رقم الإصدار في build.gradle');
   }
-  console.log('android version -> 10.10.3 (101003)');
+  console.log('android version -> 10.10.4 (101004)');
 }
 
 console.log('android patched');
@@ -226,7 +226,8 @@ console.log('android patched');
       ['PlayerService', count(/android:name="\.PlayerService"/g), 1],
       ['REQUEST_INSTALL_PACKAGES', count(/android\.permission\.REQUEST_INSTALL_PACKAGES"/g), 1],
       ['REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', count(/android\.permission\.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/g), 1],
-      ['largeHeap', count(/android:largeHeap="true"/g), 1]
+      ['largeHeap', count(/android:largeHeap="true"/g), 1],
+      ['networkSecurityConfig', count(/android:networkSecurityConfig=/g), 1]
     ];
     const bad = checks.filter(([, got, want]) => got !== want);
     if (bad.length) {

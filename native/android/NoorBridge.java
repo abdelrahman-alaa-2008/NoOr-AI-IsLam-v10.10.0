@@ -105,6 +105,9 @@ public class NoorBridge {
         private final NoorBridge b;
         Nat(NoorBridge b) { this.b = b; }
 
+        @JavascriptInterface public void mediaPosition(double pos, double dur) {
+            PlayerService.posMs = (long) pos; PlayerService.durMs = (long) dur;
+        }
         @JavascriptInterface public void mediaUpdate(String title, String artist, boolean playing) {
             try { ContextCompat.startForegroundService(b.ctx, new Intent(b.ctx, PlayerService.class).putExtra("title", title).putExtra("artist", artist).putExtra("playing", playing)); }
             catch (Exception e) { android.util.Log.w("noor", "player", e); }
@@ -351,6 +354,22 @@ public class NoorBridge {
         @JavascriptInterface public synchronized int beginSave(String name, String mime) {
             try {
                 String safe = (name == null || name.trim().isEmpty() ? "noor.mp3" : name).replaceAll("[\\\\/:*?\"<>|]", "_");
+                if (Build.VERSION.SDK_INT < 29) {
+                    // Android 9 وأقدم: ملف مباشر في مجلد التنزيلات العام
+                    if (ContextCompat.checkSelfPermission(b.act, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                        b.act.runOnUiThread(() -> {
+                            ActivityCompat.requestPermissions(b.act, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 80);
+                            Toast.makeText(b.ctx, "وافق على إذن التخزين ثم اضغط التنزيل مرة أخرى", Toast.LENGTH_LONG).show();
+                        });
+                        return -1;
+                    }
+                    File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!dir.exists() && !dir.mkdirs()) return -1;
+                    File f = new File(dir, safe);
+                    int id = ++saveSeq;
+                    saves.put(id, new Object[]{new java.io.BufferedOutputStream(new FileOutputStream(f), 65536), f});
+                    return id;
+                }
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Downloads.DISPLAY_NAME, safe);
                 v.put(MediaStore.Downloads.MIME_TYPE, mime == null ? "audio/mpeg" : mime);
@@ -381,16 +400,21 @@ public class NoorBridge {
             boolean done = false;
             try { ((OutputStream) s[0]).close(); done = ok; } catch (Throwable ignored) {}
             try {
-                Uri u = (Uri) s[1];
-                if (done) {
+                if (s[1] instanceof File) {
+                    File f = (File) s[1];
+                    if (!done) f.delete();
+                    else android.media.MediaScannerConnection.scanFile(b.ctx, new String[]{f.getPath()}, null, null);
+                } else if (done) {
+                    Uri u = (Uri) s[1];
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.Downloads.IS_PENDING, 0);
                     b.ctx.getContentResolver().update(u, v, null, null);
                 } else {
+                    Uri u = (Uri) s[1];
                     b.ctx.getContentResolver().delete(u, null, null);
                 }
             } catch (Throwable ignored) {}
-            final String msg = done ? "تم حفظ السورة كاملة في التنزيلات" : "تعذّر حفظ السورة";
+            final String msg = done ? "تم الحفظ في التنزيلات" : "تعذّر الحفظ";
             b.act.runOnUiThread(() -> Toast.makeText(b.ctx, msg, Toast.LENGTH_LONG).show());
             return done;
         }

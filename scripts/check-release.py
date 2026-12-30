@@ -26,6 +26,9 @@ allowed_urls = {
     f'https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v{ver}/Noor-Islam-Android.apk',
 }
 url = v.get('apkUrl', '')
+# النسخ المثبتة (10.9.4 – 10.10.3) لا تقبل كلها إلا رابطاً باسم v10.9.4 (GitHub يحوّله للمستودع الحالي)
+if not url.startswith('https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/'):
+    fail('apkUrl must use the v10.9.4 repository name, old installed apps reject anything else')
 if url not in allowed_urls:
     fail('apkUrl must match current or allowed release URL, got: ' + url)
 
