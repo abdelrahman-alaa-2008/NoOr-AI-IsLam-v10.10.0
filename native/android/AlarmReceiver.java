@@ -27,22 +27,28 @@ public class AlarmReceiver extends BroadcastReceiver {
         String sound = intent.getStringExtra("sound");
         if ("pre".equals(kind)) {
             if (!c.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).getBoolean("pre_on", false)) return;
-            notifyPre(c, name);
-            java.io.File said = AudioService.sayFile(c, "pre", name);
             if (AudioService.adhanPlaying) return;
+            java.io.File said = AudioService.sayFile(c, "pre", name);
             if (said != null) {
                 sound = said.getName().replace(".mp3", "");
             } else if (new java.io.File(c.getFilesDir(), "pre_custom.mp3").exists()) {
                 sound = "pre_custom";
             } else if (sound == null || sound.isEmpty() || "pre_custom".equals(sound)) {
                 if (c.getResources().getIdentifier("pre_reminder", "raw", c.getPackageName()) != 0) sound = "pre_reminder";
-                else return;
+                else {
+                    notifyPre(c, name);
+                    return;
+                }
             }
+            notifyPre(c, name);
         }
         if ("salawat".equals(kind)) {
             Scheduler.scheduleSalawat(c);
-            sound = Scheduler.salSound(c);
             if (AudioService.adhanPlaying) return;
+            sound = Scheduler.salSound(c);
+        }
+        if ("adhan".equals(kind) && AudioService.adhanPlaying) {
+            return;
         }
         Intent s = new Intent(c, AudioService.class);
         s.putExtra("kind", kind);
