@@ -63,7 +63,7 @@ final class Updater {
     private static final int PART_ATTEMPTS = 3;
     private static final long MIN_CHUNKED_SIZE = 4L * 1024L * 1024L;
 
-    private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3";
+    private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4";
     static final String EXTRA_UPDATE = "noor_update_now";
     private static final int NOTIFY_ID = 100904;
 
@@ -91,10 +91,11 @@ final class Updater {
             for (int r = 0; r < releases.length(); r++) {
                 JSONObject rel = releases.getJSONObject(r);
                 String tag = rel.getString("tag_name");
-                if (!tag.matches("v\\d+\\.\\d+\\.\\d+-android")) continue;
-                String v = tag.substring(1, tag.indexOf('-'));
+                if (!tag.matches("v\\d+\\.\\d+\\.\\d+(-android)?")) continue;
+                String v = tag.startsWith("v") ? tag.substring(1) : tag;
+                if (v.endsWith("-android")) v = v.substring(0, v.length() - "-android".length());
                 String[] p = v.split("\\.");
-                long code = Integer.parseInt(p[0]) * 10000L + Integer.parseInt(p[1]) * 100L + Integer.parseInt(p[2]);
+                long code = Long.parseLong(p[0]) * 10000L + Long.parseLong(p[1]) * 100L + Long.parseLong(p[2]);
                 JSONArray assets = rel.getJSONArray("assets");
                 for (int i = 0; i < assets.length(); i++) {
                     JSONObject a = assets.getJSONObject(i);
@@ -199,9 +200,9 @@ final class Updater {
         }
     }
 
-    // كل أسماء المستودع القديمة والجديدة (GitHub يعيد توجيهها)، بلا حساسية لحالة الأحرف
+    // يقبل روابط الإصدارات للمستودع الحالي وأسماء المستودعات السابقة لحين انتقال الجميع إلى 10.10.5
     private static final java.util.regex.Pattern ALLOWED_APK = java.util.regex.Pattern.compile(
-            "^https://github\\.com/abdelrahman-alaa-2008/noor-ai-islam-v\\d+\\.\\d+\\.\\d+/releases/download/[^/?#]+/noor-islam-android\\.apk$",
+            "^https://github\\.com/abdelrahman-alaa-2008/(?:noor-ai-islam(?:-v\\d+\\.\\d+\\.\\d+)?|noor-ai-islam-v\\d+\\.\\d+\\.\\d+)/releases/download/[^/?#]+/noor-islam-android\\.apk$",
             java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private static boolean isAllowedApkUrl(String url) {
@@ -209,7 +210,7 @@ final class Updater {
     }
 
     static void start(final Activity a, final String rawUrl) {
-        if (busy || android.os.SystemClock.elapsedRealtime() - lastHandoffMs < 15000L) return;
+        if (busy || android.os.SystemClock.elapsedRealtime() - lastHandoffMs < 3000L) return;
         final String url = rawUrl == null ? null : rawUrl.trim();
         if (!isAllowedApkUrl(url)) {
             android.util.Log.w("noor", "rejected apk url: " + url);
@@ -323,6 +324,7 @@ final class Updater {
     }
 
     private static boolean matches(File f, Expected e) {
+        if (f == null || !f.exists() || f.length() < 1024L) return false;
         if (e.size > 0 && f.length() != e.size) return false;
         return matchesSha256(f, e.sha);
     }
@@ -350,7 +352,7 @@ final class Updater {
     }
 
     private static boolean matchesSha256(File f, String expected) {
-        if (expected.isEmpty()) return true;
+        if (expected == null || expected.isEmpty()) return true;
         try (InputStream in = new FileInputStream(f)) {
             java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
             byte[] buf = new byte[BUFFER_SIZE];
@@ -376,6 +378,7 @@ final class Updater {
             try {
                 installWithSession(a, out);
             } catch (Throwable sessionErr) {
+                lastHandoffMs = 0L;
                 android.util.Log.e("noor", "PackageInstaller session failed", sessionErr);
                 toast(a, "تعذّر تثبيت الحزمة: " + sessionErr.getMessage());
             }
@@ -456,7 +459,7 @@ final class Updater {
             c.setRequestProperty("Accept", "application/octet-stream");
             int code = c.getResponseCode();
             if (code / 100 != 2 || !isApkType(c.getContentType())) return -1L;
-            resolved[0] = c.getURL(); // رابط الخادم النهائي: يوفّر إعادة التوجيه على كل جزء
+            resolved[0] = c.getURL();
             String acceptRanges = c.getHeaderField("Accept-Ranges");
             if (acceptRanges != null && acceptRanges.toLowerCase(Locale.ROOT).contains("none")) {
                 return -1L;
@@ -512,9 +515,8 @@ final class Updater {
                 long end = ends[idx];
                 long expected = end - start + 1L;
                 if (parts[idx].length() > expected) deleteIfExists(parts[idx]);
-                downloaded.addAndGet(parts[idx].length()); // ما نزل سابقاً يُحسب في النسبة
+                downloaded.addAndGet(parts[idx].length());
 
-                // كل جزء يعيد محاولته وحده ويكمل من حيث توقف، بدل إعادة الملف كله
                 for (int attempt = 1; attempt <= PART_ATTEMPTS && !failed.get(); attempt++) {
                     long partGot = parts[idx].length();
                     if (partGot == expected) return;
@@ -530,7 +532,6 @@ final class Updater {
                         c.setRequestProperty("Accept-Encoding", "identity");
                         c.setRequestProperty("Range", "bytes=" + (start + partGot) + "-" + end);
 
-                        // نقبل 206 فقط وبنفس نقطة البداية المطلوبة، وإلا يتلف الملف
                         String range = c.getResponseCode() == HttpURLConnection.HTTP_PARTIAL
                                 ? c.getHeaderField("Content-Range") : null;
                         if (range == null || !range.startsWith("bytes " + (start + partGot) + "-")
@@ -696,7 +697,6 @@ final class Updater {
                 }
                 fos.getFD().sync();
             }
-            // انقطاع هادئ: نُبقي الملف الجزئي ليُستأنف في المحاولة التالية
             if (total > 0 && got < total) throw new RuntimeException("incomplete download " + got + "/" + total);
             js(a, "downloading", 99);
         } finally {
@@ -737,7 +737,6 @@ final class Updater {
             Set<byte[]> installedHashes = extractSignerDigests(installed);
             Set<byte[]> archiveHashes = extractSignerDigests(archive);
             if (archiveHashes.isEmpty()) {
-                // بعض أجهزة أندرويد 9+ لا تقرأ signingInfo من ملف غير مثبّت
                 PackageInfo legacy = pm.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNATURES);
                 if (legacy != null && legacy.signatures != null) {
                     java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
