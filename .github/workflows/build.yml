@@ -17,16 +17,22 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/setup-java@v6
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - name: Repository safety check
         run: python3 scripts/check-release.py
+
       - name: Require the four signing secrets (tags and manual releases)
         env:
           S1: ${{ secrets.KEYSTORE_BASE64 }}
@@ -40,24 +46,32 @@ jobs:
               exit 1
             fi
           fi
+
       - run: npm install --no-audit --no-fund
+
       - name: Dependency audit (report only)
         continue-on-error: true
         run: npm audit --omit=dev --package-lock=false || npm audit || true
+
       - run: npm run vendor
+
       - name: Build ibt catalog (bounded)
         timeout-minutes: 5
         continue-on-error: true
         run: node scripts/build-ibt-catalog.js
+
       - run: npx cap add android
+
       - name: Patch Android project
         env:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
         run: node scripts/patch-android.js
+
       - run: npx capacitor-assets generate --android
       - run: node scripts/apply-icons.js
       - run: npx cap sync android
-      - uses: actions/cache@v6
+
+      - uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
@@ -65,6 +79,7 @@ jobs:
           key: ${{ runner.os }}-gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
+
       - name: Configure Gradle Maven Central mirror (429 fallback)
         run: |
           mkdir -p ~/.gradle
@@ -93,6 +108,7 @@ jobs:
             }
           }
           EOF
+
       - name: Restore fixed signing key (same signature on every build, so updates install over the old app)
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
@@ -107,6 +123,7 @@ jobs:
           else
             echo "::warning::KEYSTORE_BASE64 secret is missing - the APK signature will change on every build"
           fi
+
       - name: Build Android release APK
         run: |
           cd android && chmod +x gradlew
@@ -116,6 +133,7 @@ jobs:
             sleep $((i * 60))
           done
           exit 1
+
       - name: Sign and align APK with fixed release keystore
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -140,6 +158,7 @@ jobs:
           else
             cp "$UNSIGNED_APK" Noor-Islam-Android.apk
           fi
+
       - name: Verify APK (signature, package, versionCode)
         run: |
           test -s Noor-Islam-Android.apk
@@ -158,7 +177,6 @@ jobs:
             grep -q "versionCode='101005'" badging.txt
             grep -q "versionName='10.10.5'" badging.txt
           fi
-          # بصمة التوقيع المعتمدة: أي مفتاح آخر = فشل الترقية فوق النسخ المثبتة
           grep -qi "certificate SHA-256 digest: 6ca1c7132b12205cef347e7aafcba82c94264c2b2b1bb4407d4f5f9b267d318f" verify.txt
           "$BUILD_TOOLS/aapt" dump badging Noor-Islam-Android.apk > full.txt
           grep -q "^sdkVersion:'23'" full.txt
@@ -170,17 +188,20 @@ jobs:
           sha256sum Noor-Islam-Android.apk | tee -a "$GITHUB_STEP_SUMMARY"
           echo "### APK" >> "$GITHUB_STEP_SUMMARY"
           { cat badging.txt; grep -E "Verified using|certificate SHA-256" verify.txt; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check reciter servers (report only)
         continue-on-error: true
         timeout-minutes: 3
         run: node scripts/check-reciters.js
+
       - name: Check radio streams (real probe, non-blocking report)
         continue-on-error: true
         timeout-minutes: 5
         env:
           STRICT: '1'
         run: node scripts/check-radios.js
-      - uses: actions/upload-artifact@v7
+
+      - uses: actions/upload-artifact@v4
         with:
           name: android-apk
           path: Noor-Islam-Android.apk
@@ -189,11 +210,12 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/cache@v6
+
+      - uses: actions/cache@v4
         with:
           path: |
             ~/.npm
@@ -202,12 +224,15 @@ jobs:
           key: ${{ runner.os }}-ios-deps-${{ hashFiles('package.json', 'ios/App/Podfile.lock') }}
           restore-keys: |
             ${{ runner.os }}-ios-deps-
+
       - run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
       - run: npm run vendor
+
       - name: Build ibt catalog (bounded)
         timeout-minutes: 5
         continue-on-error: true
         run: node scripts/build-ibt-catalog.js
+
       - name: Add or sync iOS platform
         run: |
           rm -rf ios
@@ -217,8 +242,10 @@ jobs:
           if [ -d "ios/App" ] && [ -f "ios/App/Podfile" ]; then
             pod install --project-directory=ios/App
           fi
+
       - run: bash scripts/ios-icons.sh
       - run: bash scripts/patch-ios.sh
+
       - name: Build unsigned IPA
         run: |
           set -euo pipefail
@@ -229,8 +256,10 @@ jobs:
           rm -rf Payload && mkdir -p Payload && cp -R "$APP_PATH" Payload/
           zip -qry ../../Noor-Islam-iOS-unsigned.ipa Payload
           test -s ../../Noor-Islam-iOS-unsigned.ipa
+
       - run: bash scripts/verify-ipa.sh
-      - uses: actions/upload-artifact@v7
+
+      - uses: actions/upload-artifact@v4
         with:
           name: ios-ipa
           path: Noor-Islam-iOS-unsigned.ipa
@@ -241,20 +270,25 @@ jobs:
     timeout-minutes: 40
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v7
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - run: npm install --no-audit --no-fund
       - run: npm run vendor
+
       - name: Build ibt catalog (bounded)
         timeout-minutes: 5
         continue-on-error: true
         run: node scripts/build-ibt-catalog.js
+
       - run: npm run dist:win
-      - uses: actions/upload-artifact@v7
+
+      - uses: actions/upload-artifact@v4
         with:
           name: windows-dist
           path: dist/*.exe
@@ -266,13 +300,15 @@ jobs:
     needs: [android]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - uses: actions/download-artifact@v8
+
+      - uses: actions/download-artifact@v4
         with:
           name: android-apk
           path: out
+
       - name: Publish GitHub Release (Android)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -281,8 +317,7 @@ jobs:
         run: |
           RELEASE_TAG="${BASE_TAG}-android"
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
-            # بلا --clobber: استبدال APK منشور يفسد استكمال التنزيل على الهواتف
-            gh release upload "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO"
+            gh release upload "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --clobber
           else
             gh release create "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --title "Android $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes --latest=false
           fi
@@ -296,13 +331,15 @@ jobs:
     needs: [ios]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - uses: actions/download-artifact@v8
+
+      - uses: actions/download-artifact@v4
         with:
           name: ios-ipa
           path: out/ios
+
       - name: Publish GitHub Release (iOS)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -323,13 +360,15 @@ jobs:
     needs: [windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - uses: actions/download-artifact@v8
+
+      - uses: actions/download-artifact@v4
         with:
           name: windows-dist
           path: out/win
+
       - name: Publish GitHub Release (Windows)
         env:
           GH_TOKEN: ${{ github.token }}
