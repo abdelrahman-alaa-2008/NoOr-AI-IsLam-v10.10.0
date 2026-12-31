@@ -15,6 +15,7 @@ final class Scheduler {
     static final int PRE_MINUTES = 10;
     static int preMinutes(Context c) { return Math.max(1, Math.min(60, c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("pre_min", PRE_MINUTES))); }
     private static final int ADHAN_BASE = 1000;
+    private static final int ADHAN_MAX = 150;
     private static final int PRE_BASE = 2000;
     private static final int SALAWAT_CODE = 3000;
     private static final int SAL_BASE = 5000;
@@ -46,32 +47,35 @@ final class Scheduler {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         cancelAdhan(c);
-        int n = 0;
+        int scheduled = 0;
         try {
             JSONArray arr = new JSONArray(json == null ? "[]" : json);
             long now = System.currentTimeMillis();
-            for (int i = 0; i < arr.length() && i < 150; i++) {
-              try {
-                JSONObject o = arr.getJSONObject(i);
-                long at = o.getLong("at");
-                if (at <= now) continue;
-                String sound = o.optString("sound", "refaat");
-                String name = o.optString("name", "");
-                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showApp(c)), pi(c, ADHAN_BASE + i, "adhan", sound, name));
-                long pre = at - preMinutes(c) * 60000L;
-                if (pre > now) am.setAlarmClock(new AlarmManager.AlarmClockInfo(pre, showApp(c)), pi(c, PRE_BASE + i, "pre", preSound(c), name));
-                n = i + 1;
-              } catch (Exception skip) { n = i + 1; }
+            int limit = Math.min(arr.length(), ADHAN_MAX);
+            for (int i = 0; i < limit; i++) {
+                try {
+                    JSONObject o = arr.getJSONObject(i);
+                    long at = o.getLong("at");
+                    if (at <= now) continue;
+                    String sound = o.optString("sound", "refaat");
+                    String name = o.optString("name", "");
+                    am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showApp(c)), pi(c, ADHAN_BASE + i, "adhan", sound, name));
+                    long pre = at - preMinutes(c) * 60000L;
+                    if (pre > now) am.setAlarmClock(new AlarmManager.AlarmClockInfo(pre, showApp(c)), pi(c, PRE_BASE + i, "pre", preSound(c), name));
+                    scheduled = i + 1;
+                } catch (Exception skip) {
+                    android.util.Log.w("noor", "skip adhan item " + i, skip);
+                }
             }
         } catch (Exception ignored) {}
-        sp.edit().putString("adhan_json", json == null ? "[]" : json).putInt("adhan_n", n).apply();
+        sp.edit().putString("adhan_json", json == null ? "[]" : json).putInt("adhan_n", scheduled).apply();
     }
 
     static void cancelAdhan(Context c) { try { cancelAdhan0(c); } catch (Throwable e) { android.util.Log.w("noor", "cancelAdhan", e); } }
     private static void cancelAdhan0(Context c) {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        int n = sp.getInt("adhan_n", 0);
+        int n = Math.max(sp.getInt("adhan_n", 0), ADHAN_MAX);
         for (int i = 0; i < n; i++) {
             am.cancel(pi(c, ADHAN_BASE + i, "adhan", "", ""));
             am.cancel(pi(c, PRE_BASE + i, "pre", "", ""));
