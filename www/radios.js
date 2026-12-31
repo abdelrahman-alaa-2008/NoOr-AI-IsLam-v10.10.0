@@ -1,4 +1,5 @@
-/* المصدر الوحيد للإذاعات لكل المنصات. عدّل هنا فقط. */
+/* المصدر الوحيد للإذاعات لكل المنصات. عدّل هنا فقط.
+   كل محطة: [الاسم، المعرّف، مصدر احتياطي اختياري]. لكل QRP_* خوادمها الخاصة في streams. */
 window.NOOR_RADIOS = {
   "stations": [
     [
@@ -10,10 +11,6 @@ window.NOOR_RADIOS = {
       "QRP_SAUDI"
     ],
     [
-      "إذاعة القرآن الكريم من الجزائر",
-      "QRP_ALGERIA"
-    ],
-    [
       "إذاعة القرآن الكريم من المغرب",
       "sq:Radio-Quran-Morocco"
     ],
@@ -23,10 +20,12 @@ window.NOOR_RADIOS = {
     ],
     [
       "إذاعة القرآن الكريم من البحرين",
+      "QRP_BAHRAIN",
       "sq:Radio-Quran-Bahrain"
     ],
     [
       "إذاعة القرآن الكريم من الأردن",
+      "QRP_JORDAN",
       "sq:Radio-Quran-Jordan"
     ]
   ],
@@ -42,8 +41,11 @@ window.NOOR_RADIOS = {
       "https://stream.radiojar.com/0tpy1h0kxtzuv",
       "https://n12.radiojar.com/0tpy1h0kxtzuv"
     ],
-    "algeria": [
-      "https://radiocoran.ice.infomaniak.ch/coran.mp3"
+    "bahrain": [
+      "https://5c7b683162943.streamlock.net/live/ngrp:radio-106-1_all/playlist.m3u8"
+    ],
+    "jordan": [
+      "https://jrtv-live.ercdn.net/jrradio/quranradio.m3u8"
     ]
   }
 };

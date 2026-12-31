@@ -27,7 +27,7 @@
     '#kb [hidden]{display:none}#kb .tg{display:block;margin:10px auto 0;background:none;border:1px solid #b8952f;border-radius:20px;padding:6px 18px}' +
     '#kb figure{margin:0}#kb figure img{width:100%;border-radius:14px}#kb small{display:block;opacity:.75;line-height:1.8;margin-top:6px}';
   var ar = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
-  var el, model, pic, raf = 0, yaw = 0, goal = 0, spin = false;
+  var el, model, pic, raf = 0, yaw = 0, goal = 0, spin = false, vel = 0, drawn = null, dragging = false;
 
   function plan() {
     return '<svg viewBox="40 36 292 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="مخطط الكعبة من أعلى">' +
@@ -44,6 +44,8 @@
   }
   /* عند زاوية الصفر تظهر الصورة الأصلية نفسها، وعند التدوير يظهر المجسّم المبني منها */
   function paint() {
+    if (drawn !== null && Math.abs(yaw - drawn) < .05) return; /* لا إعادة رسم والمجسّم ساكن */
+    drawn = yaw;
     var still = !model || Math.abs(((yaw % 360) + 540) % 360 - 180) < .4;
     pic.style.visibility = still ? 'visible' : 'hidden';
     if (model) { model.el.style.visibility = still ? 'hidden' : 'visible'; if (!still) model.draw(yaw); }
@@ -51,12 +53,13 @@
   function frame(now) {
     if (!el.isConnected) { raf = 0; return; }
     if (spin) goal += .5;
+    if (!dragging && vel) { goal += vel; vel *= .92; if (Math.abs(vel) < .08) vel = 0; }
     yaw += (((goal - yaw + 540) % 360 + 360) % 360 - 180) * .18;
     if (!document.hidden) paint();
     raf = requestAnimationFrame(frame);
   }
   function setSpin(on) {
-    spin = on; var b = el.querySelector('.tg');
+    spin = on; vel = 0; var b = el.querySelector('.tg');
     if (b) b.textContent = on ? 'إيقاف التدوير' : 'تدوير المجسّم';
   }
   function photo() { var i = new Image(); i.className = 'kb-ph'; i.src = './assets/img/kaaba.webp'; i.alt = 'الكعبة المشرفة'; return i; }
@@ -81,15 +84,21 @@
     stage.className = 'kb-stage'; stage.setAttribute('role', 'img'); stage.setAttribute('aria-label', 'مجسّم الكعبة المشرفة');
     pic = new Image(); pic.alt = ''; pic.src = './assets/img/kaaba-render.webp';
     stage.appendChild(pic); box.appendChild(stage);
-    try { model = window.noorMakeKaabaPhoto && window.noorMakeKaabaPhoto(); } catch (e) { model = null; }
+    try { model = window.noorMakeKaabaPhoto && window.noorMakeKaabaPhoto(function () { drawn = null; }); } catch (e) { model = null; }
     if (!model) return;
     stage.appendChild(model.el); model.el.style.visibility = 'hidden';
     box.insertAdjacentHTML('beforeend', '<button type="button" class="tg">تدوير المجسّم</button>');
-    var x = null;
-    stage.onpointerdown = function (e) { x = e.clientX; setSpin(false); stage.setPointerCapture(e.pointerId); };
-    stage.onpointermove = function (e) { if (x !== null) { goal += (e.clientX - x) * .6; yaw = goal; x = e.clientX; } };
-    stage.onpointerup = stage.onpointercancel = function () { x = null; };
-    model.el.addEventListener('webglcontextlost', function () { model.el.remove(); model = null; box.querySelector('.tg').remove(); });
+    /* سحبة بعرض المجسّم = دورة كاملة 360°، مع استمرار خفيف بعد رفع الإصبع */
+    var x = null, t = 0;
+    stage.onpointerdown = function (e) { x = e.clientX; t = e.timeStamp; dragging = true; setSpin(false); stage.setPointerCapture(e.pointerId); };
+    stage.onpointermove = function (e) {
+      if (x === null) return;
+      var step = (e.clientX - x) * 360 / (stage.clientWidth || 360);
+      goal += step; yaw = goal; vel = Math.max(-12, Math.min(12, step)); x = e.clientX; t = e.timeStamp;
+    };
+    stage.onpointerup = function (e) { if (e.timeStamp - t > 80) vel = 0; x = null; dragging = false; };
+    stage.onpointercancel = stage.onlostpointercapture = function () { x = null; dragging = false; };
+    model.el.addEventListener('webglcontextlost', function () { model.el.remove(); model = null; drawn = null; box.querySelector('.tg').remove(); });
   }
   window.openKaaba = function () {
     if (!el) build();

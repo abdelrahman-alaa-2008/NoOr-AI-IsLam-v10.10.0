@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """فحص ما قبل النشر. --online يتأكد أن APK المذكور في version.json منشور فعلاً."""
-import json, re, subprocess, sys, urllib.request
+import hashlib, json, re, subprocess, sys, urllib.request
 
 def fail(m): print('::error::' + m); sys.exit(1)
 def read(p): return open(p, encoding='utf-8').read()
@@ -34,8 +34,11 @@ if url not in allowed_urls:
 
 if '--online' in sys.argv:
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={'Range': 'bytes=0-3'}), timeout=30) as r:
-            if r.read(4) != b'PK\x03\x04': fail('apkUrl does not return an APK')
+        with urllib.request.urlopen(url, timeout=60) as r:
+            data = r.read()
+        if data[:4] != b'PK\x03\x04': fail('apkUrl does not return an APK')
+        digest = hashlib.sha256(data).hexdigest()
+        if v.get('apkSha256', '').lower() != digest: fail('apkSha256 must be ' + digest)
     except OSError as e:
         fail(f'APK is not published yet: {e}')
 print('release check OK', ver, code)

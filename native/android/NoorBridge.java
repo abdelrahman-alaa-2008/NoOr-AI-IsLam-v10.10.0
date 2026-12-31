@@ -254,6 +254,27 @@ public class NoorBridge {
 
         @JavascriptInterface public void testSalawat() { Scheduler.testSalawat(b.ctx); }
         @JavascriptInterface public void installUpdate(String url) { Updater.start(b.act, url); }
+        @JavascriptInterface public void openUpdateLink(String url) { Updater.openDirect(b.act, url); }
+        /* اهتزاز اللمس بتأثيرات الهاتف الأصلية */
+        @JavascriptInterface public boolean haptic(String level) {
+            try {
+                android.os.Vibrator v = (android.os.Vibrator) b.ctx.getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return false;
+                boolean strong = "strong".equals(level), light = "light".equals(level);
+                long ms = strong ? 70 : light ? 20 : 40;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    v.vibrate(android.os.VibrationEffect.createPredefined(strong ? android.os.VibrationEffect.EFFECT_HEAVY_CLICK
+                            : light ? android.os.VibrationEffect.EFFECT_TICK : android.os.VibrationEffect.EFFECT_CLICK));
+                } else if (Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    v.vibrate(ms);
+                }
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
         @JavascriptInterface public boolean canInstallPackages() { return Updater.canInstall(b.act); }
 
         /* تنزيل سورة كاملة من جهة النظام */

@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (e.g. v10.10.4)'
+        description: 'Release tag to publish (e.g. v10.10.5)'
         required: false
-        default: 'v10.10.4'
+        default: 'v10.10.5'
 
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 20
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
@@ -54,7 +54,7 @@ jobs:
       - run: npx capacitor-assets generate --android
       - run: node scripts/apply-icons.js
       - run: npx cap sync android
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
@@ -152,8 +152,8 @@ jobs:
             grep -q "versionName='${TAG_VER}'" badging.txt
             grep -q "versionCode='${EXPECTED_CODE}'" badging.txt
           else
-            grep -q "versionCode='101004'" badging.txt
-            grep -q "versionName='10.10.4'" badging.txt
+            grep -q "versionCode='101005'" badging.txt
+            grep -q "versionName='10.10.5'" badging.txt
           fi
           # بصمة التوقيع المعتمدة: أي مفتاح آخر = فشل الترقية فوق النسخ المثبتة
           grep -qi "certificate SHA-256 digest: 6ca1c7132b12205cef347e7aafcba82c94264c2b2b1bb4407d4f5f9b267d318f" verify.txt
@@ -190,7 +190,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 20
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.npm
@@ -268,7 +268,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.4') }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.5') }}
         run: |
           RELEASE_TAG="${BASE_TAG}-android"
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
@@ -298,7 +298,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.4') }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.5') }}
         run: |
           RELEASE_TAG="${BASE_TAG}-ios"
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
@@ -325,7 +325,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.4') }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.5') }}
         run: |
           set -euo pipefail
           shopt -s nullglob

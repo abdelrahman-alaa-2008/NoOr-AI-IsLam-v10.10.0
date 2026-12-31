@@ -1,7 +1,7 @@
 /* Noor Islam 10.9.6: البحث في المقتطفات، الإعدادات والقائمة، اللغة، أثر الضغط */
 (function () {
   'use strict';
-  var REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.0';
+  var REPO = 'abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.3';
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; }
   function get(url) {
@@ -10,8 +10,10 @@
   }
   window.noorFetchRelease = function () {
     return get('https://raw.githubusercontent.com/' + REPO + '/main/version.json?t=' + Date.now()).catch(function () {
-      return get('https://api.github.com/repos/' + REPO + '/releases/latest').then(function (j) {
-        var v = String(j.tag_name).replace(/^v/, ''), p = v.split('.').map(Number);
+      return get('https://api.github.com/repos/' + REPO + '/releases?per_page=30').then(function (list) {
+        var j = list.filter(function (r) { return /^v\d+\.\d+\.\d+-android$/.test(r.tag_name); })[0];
+        if (!j) throw new Error('لا يوجد إصدار أندرويد');
+        var v = String(j.tag_name).replace(/^v|-android$/g, ''), p = v.split('.').map(Number);
         var apk = (j.assets || []).filter(function (a) { return a.name === 'Noor-Islam-Android.apk'; })[0];
         if (!apk) throw new Error('لا يوجد APK في آخر إصدار');
         return { version: v, latestVersion: v, versionCode: p[0] * 10000 + p[1] * 100 + p[2], apkUrl: apk.browser_download_url, releaseUrl: j.html_url };
@@ -139,7 +141,32 @@
     if (one) return index.filter(function (v) { return v.s === +one[1] && v.a === +one[2]; });
     if (m && sura(m[1])) return index.filter(function (v) { return v.s === sura(m[1]) && v.a === +m[2]; });
     if (sura(q)) return index.filter(function (v) { return v.s === sura(q); });
-    return n.length < 2 ? [] : index.filter(function (v) { return v.n.indexOf(n) >= 0; });
+    if (n.length < 2) return [];
+    var r = inside(n, key); if (!r.length) r = inside(n, loose); // من أي موضع في الآية، ولو امتد الكلام للآية التالية
+    return r.length ? r : match(q);
+  }
+  // مفتاح البحث: بلا مسافات ولا حروف مكررة (يا أيها / يأيها ، الليل / اليل)
+  function key(n) { return n.replace(/ /g, '').replace(/(.)\1+/g, '$1'); }
+  function loose(n) { return key(n.replace(/[وي]/g, '')); }
+  var joined = {};
+  function inside(n, f) {
+    var k = f(n); if (k.length < 3) return [];
+    var J = joined[f.name] || (joined[f.name] = build(f)), out = [];
+    J.forEach(function (s) {
+      for (var at = s.text.indexOf(k); at >= 0 && out.length < 60; at = s.text.indexOf(k, at + k.length)) {
+        var i = s.start.length - 1; while (s.start[i] > at) i--;
+        if (out.indexOf(s.ay[i]) < 0) out.push(s.ay[i]);
+      }
+    });
+    return out;
+  }
+  function build(f) {
+    var J = [];
+    index.forEach(function (v) {
+      var s = J[v.s - 1] || (J[v.s - 1] = { text: '', start: [], ay: [] });
+      s.start.push(s.text.length); s.ay.push(v); s.text += f(v.n);
+    });
+    return J;
   }
   function ocr(file, say) {
     if (navigator.onLine === false) return Promise.reject(new Error('البحث بالصورة يحتاج اتصالاً بالإنترنت'));

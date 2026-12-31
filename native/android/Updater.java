@@ -240,20 +240,20 @@ final class Updater {
                     }
                 }
 
-                final String sha = expectedSha256(url);
-                if (isValidApk(a, out) && sameSigner(a, out) && matchesSha256(out, sha)
+                final Expected exp = expected(url);
+                if (isValidApk(a, out) && sameSigner(a, out) && matches(out, exp)
                         && url.equals(a.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).getString("apk_url", ""))) {
                     js(a, "installing", 100);
                     installApk(a, out);
                     return;
                 }
 
-                boolean downloadedOk = isValidApk(a, tempOut) && matchesSha256(tempOut, sha);
+                boolean downloadedOk = isValidApk(a, tempOut) && matches(tempOut, exp);
                 for (int attempt = 1; attempt <= MAX_DOWNLOAD_ATTEMPTS && !downloadedOk; attempt++) {
                     try {
                         if (attempt > 1) Thread.sleep(Math.min(6000L, 1000L * attempt));
                         downloadResumable(a, url, tempOut);
-                        downloadedOk = isValidApk(a, tempOut) && matchesSha256(tempOut, sha);
+                        downloadedOk = isValidApk(a, tempOut) && matches(tempOut, exp);
                         if (!downloadedOk) deleteIfExists(tempOut);
                     } catch (Throwable attemptErr) {
                         android.util.Log.w("noor", "download attempt " + attempt + " failed", attemptErr);
@@ -289,14 +289,63 @@ final class Updater {
         }, "noor-update").start();
     }
 
-    /** بصمة الملف المنشور إن كان version.json يذكرها لنفس الرابط، وإلا "" (لا فحص). */
-    private static String expectedSha256(String url) {
+    /** ما يجب أن يطابقه الملف: الحجم والبصمة من GitHub، وبصمة version.json إن ذُكرت لنفس الرابط. */
+    private static final class Expected {
+        String sha = "";
+        long size = -1L;
+    }
+
+    private static Expected expected(String url) {
+        Expected e = new Expected();
         try {
             Release r = fetchLatest();
-            return url.equals(r.apkUrl) ? r.sha256 : "";
-        } catch (Exception e) {
-            android.util.Log.w("noor", "no sha256", e);
-            return "";
+            if (url.equals(r.apkUrl)) e.sha = r.sha256;
+        } catch (Exception x) {
+            android.util.Log.w("noor", "no version.json", x);
+        }
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("/releases/download/([^/]+)/").matcher(url);
+            if (m.find()) {
+                JSONArray assets = new JSONObject(httpText("https://api.github.com/repos/" + REPO + "/releases/tags/" + m.group(1)))
+                        .getJSONArray("assets");
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject as = assets.getJSONObject(i);
+                    if (!"Noor-Islam-Android.apk".equals(as.getString("name"))) continue;
+                    e.size = as.optLong("size", -1L);
+                    String digest = as.optString("digest", "");
+                    if (e.sha.isEmpty() && digest.startsWith("sha256:")) e.sha = digest.substring(7);
+                }
+            }
+        } catch (Exception x) {
+            android.util.Log.w("noor", "no release info", x);
+        }
+        return e;
+    }
+
+    private static boolean matches(File f, Expected e) {
+        if (e.size > 0 && f.length() != e.size) return false;
+        return matchesSha256(f, e.sha);
+    }
+
+    /** لا نقبل إلا ملف APK أو بيانات ثنائية: صفحة HTML أو JSON لا تُحفظ مكان التطبيق. */
+    private static boolean isApkType(String type) {
+        if (type == null) return false;
+        String t = type.toLowerCase(Locale.ROOT);
+        return t.startsWith("application/vnd.android.package-archive")
+                || t.startsWith("application/octet-stream")
+                || t.startsWith("binary/octet-stream");
+    }
+
+    /** يفتح الرابط في المتصفح بطلب صريح من المستخدم بعد فشل التنزيل الداخلي. */
+    static void openDirect(Activity a, String url) {
+        if (!isAllowedApkUrl(url)) return;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            a.startActivity(i);
+        } catch (Throwable t) {
+            android.util.Log.w("noor", "open browser", t);
+            toast(a, "تعذّر فتح المتصفح");
         }
     }
 
@@ -395,7 +444,7 @@ final class Updater {
         }
     }
 
-    private static long probeContentLength(URL target) {
+    private static long probeContentLength(URL target, URL[] resolved) {
         HttpURLConnection c = null;
         try {
             c = openHttp(target);
@@ -406,7 +455,8 @@ final class Updater {
             c.setRequestProperty("User-Agent", "NoorIslam-Android");
             c.setRequestProperty("Accept", "application/octet-stream");
             int code = c.getResponseCode();
-            if (code / 100 != 2) return -1L;
+            if (code / 100 != 2 || !isApkType(c.getContentType())) return -1L;
+            resolved[0] = c.getURL(); // رابط الخادم النهائي: يوفّر إعادة التوجيه على كل جزء
             String acceptRanges = c.getHeaderField("Accept-Ranges");
             if (acceptRanges != null && acceptRanges.toLowerCase(Locale.ROOT).contains("none")) {
                 return -1L;
@@ -423,8 +473,9 @@ final class Updater {
         URL target = toUrl(urlStr);
         if (target == null) throw new MalformedURLException("invalid url");
 
-        long total = probeContentLength(target);
-        if (total >= MIN_CHUNKED_SIZE && tryDownloadParallel(a, target, out, total)) {
+        URL[] resolved = { target };
+        long total = probeContentLength(target, resolved);
+        if (total >= MIN_CHUNKED_SIZE && tryDownloadParallel(a, resolved[0], out, total)) {
             js(a, "downloading", 99);
             return;
         }
@@ -482,7 +533,8 @@ final class Updater {
                         // نقبل 206 فقط وبنفس نقطة البداية المطلوبة، وإلا يتلف الملف
                         String range = c.getResponseCode() == HttpURLConnection.HTTP_PARTIAL
                                 ? c.getHeaderField("Content-Range") : null;
-                        if (range == null || !range.startsWith("bytes " + (start + partGot) + "-")) continue;
+                        if (range == null || !range.startsWith("bytes " + (start + partGot) + "-")
+                                || !isApkType(c.getContentType())) continue;
 
                         try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
                              FileOutputStream fos = new FileOutputStream(parts[idx], true)) {
@@ -575,7 +627,7 @@ final class Updater {
         try {
             int code = c.getResponseCode();
             String type = c.getContentType();
-            if (type != null && type.toLowerCase(Locale.ROOT).startsWith("text/")) {
+            if (code != 416 && !isApkType(type)) {
                 throw new RuntimeException("not an apk: " + type);
             }
             boolean append = false;
@@ -599,7 +651,7 @@ final class Updater {
                 c.setRequestProperty("Accept-Encoding", "identity");
                 code = c.getResponseCode();
                 type = c.getContentType();
-                if (type != null && type.toLowerCase(Locale.ROOT).startsWith("text/")) {
+                if (!isApkType(type)) {
                     throw new RuntimeException("not an apk: " + type);
                 }
             }

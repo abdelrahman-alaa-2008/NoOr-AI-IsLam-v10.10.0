@@ -7,7 +7,7 @@ const R = window.NOOR_RADIOS;
 const stations = new Map();
 for (const k of Object.keys(R.streams)) stations.set('QRP_' + k.toUpperCase(), R.streams[k]);
 for (const [n, slug] of R.reciters) stations.set(n, [`https://qurango.net/radio/${slug}`, `https://backup.qurango.net/radio/${slug}`]);
-const sqs = R.stations.filter((s) => s[1].startsWith('sq:')).map((s) => s[1].slice(3));
+const sqs = [].concat(...R.stations.map((s) => s.slice(1))).filter((u) => u.startsWith('sq:')).map((u) => u.slice(3));
 async function sqResolve(slug) {
   try {
     const r = await fetch('https://surahquran.com/' + slug + '.html', { headers: { 'User-Agent': 'Mozilla/5.0' } });

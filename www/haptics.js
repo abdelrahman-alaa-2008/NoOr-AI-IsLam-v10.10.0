@@ -1,14 +1,17 @@
-/* 10.10.4: اهتزاز خفيف عند اللمس (مقفول افتراضياً). أندرويد وiOS عبر @capacitor/haptics، ومتصفح أندرويد عبر navigator.vibrate. */
+/* 10.10.4: اهتزاز خفيف عند اللمس (متوسط افتراضياً، وعلى أندرويد بمحرك الهاتف مباشرة). أندرويد وiOS عبر @capacitor/haptics، ومتصفح أندرويد عبر navigator.vibrate. */
 (function () {
   'use strict';
   var KEY = 'noor_haptic', LV = [['off', 'إيقاف'], ['light', 'خفيف'], ['medium', 'متوسط'], ['strong', 'قوي']];
   var MS = { light: 15, medium: 30, strong: 60 };
-  var get = function () { try { var v = localStorage.getItem(KEY); return MS[v] ? v : 'off'; } catch (e) { return 'off'; } };
+  var get = function () { try { var v = localStorage.getItem(KEY); return v === 'off' || MS[v] ? v : 'medium'; } catch (e) { return 'medium'; } };
   var plugin = function () { var c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.Haptics; };
   var iosWeb = !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) && !navigator.vibrate;
   function buzz(level) {
     if (!MS[level]) return;
     try {
+      /* أندرويد: تأثيرات الاهتزاز الأصلية في الهاتف نفسه */
+      var AN = window.AndroidNative;
+      if (AN && typeof AN.haptic === 'function' && AN.haptic(level)) return;
       var h = plugin(), p;
       if (h) p = window.Capacitor.getPlatform() === 'ios' ? h.impact({ style: { light: 'LIGHT', medium: 'MEDIUM', strong: 'HEAVY' }[level] }) : h.vibrate({ duration: MS[level] });
       else if (navigator.vibrate) navigator.vibrate(MS[level]);
