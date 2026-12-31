@@ -62,11 +62,18 @@ public class PlayerService extends Service {
         if (i == null) { stopSelf(); return START_NOT_STICKY; }
         String title = i.getStringExtra("title"), artist = i.getStringExtra("artist");
         boolean playing = i.getBooleanExtra("playing", true);
+        boolean live = durMs < 0; // بث مباشر: بلا شريط وقت ولا تقديم ولا تالي
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs > 0 ? durMs : -1).build());
-        session.setPlaybackState(new PlaybackState.Builder()
+        PlaybackState.Builder ps = new PlaybackState.Builder();
+        if (live) {
+            ps.setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP)
+              .addCustomAction("close", "إغلاق", android.R.drawable.ic_menu_close_clear_cancel)
+              .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, playing ? 1f : 0f);
+        } else {
+        ps
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                         | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP
                         | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD)
@@ -74,10 +81,12 @@ public class PlayerService extends Service {
                 .addCustomAction("ff", "تقديم 10 ثوانٍ", android.R.drawable.ic_media_ff)
                 .addCustomAction("close", "إغلاق", android.R.drawable.ic_menu_close_clear_cancel)
                 .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, posMs, playing ? 1f : 0f)
-                .build());
+                ; 
+        }
+        session.setPlaybackState(ps.build());
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         Notification.Builder nb = android.os.Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
-        Notification n = nb
+        nb
                 .setSmallIcon(getApplicationInfo().icon)
                 .setLargeIcon(android.graphics.BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon))
                 .setContentTitle(title)
@@ -85,15 +94,23 @@ public class PlayerService extends Service {
                 .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(playing)
-                .addAction(action(android.R.drawable.ic_media_previous, "السابق", "prev"))
-                .addAction(action(android.R.drawable.ic_media_rew, "تأخير 10 ثوانٍ", "rew"))
-                .addAction(action(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
-                        playing ? "إيقاف مؤقت" : "تشغيل", playing ? "pause" : "play"))
-                .addAction(action(android.R.drawable.ic_media_ff, "تقديم 10 ثوانٍ", "ff"))
-                .addAction(action(android.R.drawable.ic_media_next, "التالي", "next"))
-                .setDeleteIntent(PendingIntent.getService(this, 1, new Intent(this, PlayerService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE))
-                .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(1, 2, 3))
-                .build();
+                ;
+        String pp = playing ? "إيقاف مؤقت" : "تشغيل";
+        Notification.Action toggle = action(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, pp, playing ? "pause" : "play");
+        nb.setDeleteIntent(PendingIntent.getService(this, 1, new Intent(this, PlayerService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE));
+        Notification.MediaStyle style = new Notification.MediaStyle().setMediaSession(session.getSessionToken());
+        if (live) {
+            nb.addAction(toggle).addAction(action(android.R.drawable.ic_menu_close_clear_cancel, "إغلاق", "stop"));
+            style.setShowActionsInCompactView(0, 1);
+        } else {
+            nb.addAction(action(android.R.drawable.ic_media_previous, "السابق", "prev"))
+              .addAction(action(android.R.drawable.ic_media_rew, "تأخير 10 ثوانٍ", "rew"))
+              .addAction(toggle)
+              .addAction(action(android.R.drawable.ic_media_ff, "تقديم 10 ثوانٍ", "ff"))
+              .addAction(action(android.R.drawable.ic_media_next, "التالي", "next"));
+            style.setShowActionsInCompactView(1, 2, 3);
+        }
+        Notification n = nb.setStyle(style).build();
         if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(7777, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         else startForeground(7777, n);
         return START_NOT_STICKY;

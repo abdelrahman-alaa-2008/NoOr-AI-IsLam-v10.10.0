@@ -12,7 +12,7 @@
     ]
   },
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": true
   },
   "ios": {
     "contentInset": "always"
