@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="light" data-islamic-theme="rawdah">
 <head>
+<script>/* تطبيق أندرويد: الملفات داخل الـAPK، فلا حاجة لعامل الخدمة؛ نحذف كاشه القديم بعد التحديث */
+(function(){if(!window.AndroidNative||!('serviceWorker' in navigator))return;
+var sw=navigator.serviceWorker,old=!!sw.controller;
+sw.register=function(){return Promise.reject(new Error('native'))};
+sw.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))})
+.then(function(){return window.caches?caches.keys():[]})
+.then(function(k){return Promise.all(k.filter(function(n){return /^noor-v/.test(n)}).map(function(n){return caches.delete(n)}))})
+.then(function(){if(old&&!sessionStorage.getItem('noor_sw_off')){sessionStorage.setItem('noor_sw_off','1');location.reload()}})
+.catch(function(){});})();</script>
 <script src="noor-1102.js"></script>
 <script src="noor-net.js"></script>
 <script src="ibt-catalog.js"></script>

@@ -84,7 +84,8 @@ final class Updater {
         try {
             JSONObject j = new JSONObject(httpText("https://raw.githubusercontent.com/" + REPO + "/main/version.json?t=" + System.currentTimeMillis()));
             Release r = new Release(j.getString("version"), j.getLong("versionCode"), j.getString("apkUrl").trim());
-            r.sha256 = j.optString("apkSha256", "").trim();
+            String sha = j.optString("apkSha256", "").trim();
+            r.sha256 = sha.matches("(?i)[0-9a-f]{64}") ? sha : ""; // نص غير صالح لا يُفشل التنزيل
             return r;
         } catch (Exception first) {
             JSONArray releases = new JSONArray(httpText("https://api.github.com/repos/" + REPO + "/releases?per_page=30"));

@@ -3,11 +3,11 @@
   "latestVersion": "10.10.5",
   "title": "يوجد تحديث",
   "message": "تحديث 10.10.5: ضغط مطوّل لتشغيل الآية فوراً، أيقونة أذكار جديدة، إذاعات أوضح، ابتهالات ببحث بديل، وتحقق أدق من ملف التحديث.",
-  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4/releases/download/v10.10.5-android/Noor-Islam-Android.apk",
+  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.4/releases/download/v10.10.5-android/Noor-Islam-Android.apk",
   "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4/releases/tag/v10.10.5-android",
   "versionCode": 101005,
-  "windowsExeUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4/releases/download/v10.10.5-windows/Noor.Islam.10.10.5.exe",
+  "windowsExeUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4/releases/download/v10.10.5-windows/Noor.Islam.Setup.10.10.5.exe",
   "windowsReleaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4/releases/tag/v10.10.5-windows",
   "iosReleaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4/releases/tag/v10.10.5-ios",
-  "apkSha256": "ضع_هنا_SHA256_الفعلي_للملف_بحروف_صغيرة"
+  "apkSha256": ""
 }

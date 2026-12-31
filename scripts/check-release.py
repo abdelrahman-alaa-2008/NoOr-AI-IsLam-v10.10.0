@@ -60,7 +60,13 @@ allowed_urls = {
     for tag in tags
 }
 
+sha = v.get('apkSha256', '').strip()
+if sha and not re.fullmatch(r'[0-9a-fA-F]{64}', sha):
+    fail('apkSha256 must be empty or 64 hex characters')
+
 url = v.get('apkUrl', '').strip()
+if '/NoOr-AI-IsLam-v10.9.4/' not in url:
+    fail('apkUrl must use the v10.9.4 repository name for old installed apps')
 if url not in allowed_urls:
     fail('apkUrl must match an allowed release URL, got: ' + url)
 
