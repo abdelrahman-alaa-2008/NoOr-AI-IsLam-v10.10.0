@@ -106,10 +106,20 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         if ("com.noor.islam.INSTALL_RESULT".equals(intent.getAction())) {
-            if (intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999)
-                    == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                android.content.Intent confirm = intent.getParcelableExtra(android.content.Intent.EXTRA_INTENT);
-                if (confirm != null) startActivity(confirm);
+            int status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+            if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                android.content.Intent confirm = (android.os.Build.VERSION.SDK_INT >= 33)
+                        ? intent.getParcelableExtra(android.content.Intent.EXTRA_INTENT, android.content.Intent.class)
+                        : intent.getParcelableExtra(android.content.Intent.EXTRA_INTENT);
+                if (confirm != null) {
+                    confirm.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(confirm);
+                }
+            } else if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+                android.widget.Toast.makeText(this, "تم تثبيت التحديث بنجاح", android.widget.Toast.LENGTH_LONG).show();
+            } else if (status != -999) {
+                String msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+                android.widget.Toast.makeText(this, msg != null && !msg.isEmpty() ? msg : "تعذّر إتمام تثبيت التحديث", android.widget.Toast.LENGTH_LONG).show();
             }
             return;
         }
