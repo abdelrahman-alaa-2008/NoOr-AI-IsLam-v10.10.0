@@ -6,7 +6,7 @@
     "name": "Noor Islam",
     "email": "noor@example.com"
   },
-  "homepage": "https://github.com/",
+  "homepage": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
