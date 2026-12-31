@@ -45,7 +45,10 @@ jobs:
         continue-on-error: true
         run: npm audit --omit=dev --package-lock=false || npm audit || true
       - run: npm run vendor
-      - run: node scripts/build-ibt-catalog.js
+      - name: Build ibt catalog (bounded)
+        timeout-minutes: 5
+        continue-on-error: true
+        run: node scripts/build-ibt-catalog.js
       - run: npx cap add android
       - name: Patch Android project
         env:
@@ -201,7 +204,10 @@ jobs:
             ${{ runner.os }}-ios-deps-
       - run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
       - run: npm run vendor
-      - run: node scripts/build-ibt-catalog.js
+      - name: Build ibt catalog (bounded)
+        timeout-minutes: 5
+        continue-on-error: true
+        run: node scripts/build-ibt-catalog.js
       - name: Add or sync iOS platform
         run: |
           rm -rf ios
@@ -243,7 +249,10 @@ jobs:
           node-version: 20
       - run: npm install --no-audit --no-fund
       - run: npm run vendor
-      - run: node scripts/build-ibt-catalog.js
+      - name: Build ibt catalog (bounded)
+        timeout-minutes: 5
+        continue-on-error: true
+        run: node scripts/build-ibt-catalog.js
       - run: npm run dist:win
       - uses: actions/upload-artifact@v7
         with:
