@@ -5,11 +5,14 @@
   "server": {
     "androidScheme": "https",
     "allowNavigation": [
-      "*"
+      "github.com",
+      "*.github.com",
+      "githubusercontent.com",
+      "*.githubusercontent.com"
     ]
   },
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": false
   },
   "ios": {
     "contentInset": "always"
