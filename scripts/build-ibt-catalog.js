@@ -19,7 +19,7 @@ const code = [
   before('async function fetchAllForMubtahil', '// مبتهلون وقراء إضافيون'),
   'return { db: MUBTAHILIN_DB, all: fetchAllForMubtahil };'
 ].join('\n');
-const fetchT = (u) => fetch(u, { signal: AbortSignal.timeout(20000) });
+const fetchT = (u) => fetch(u, { signal: AbortSignal.timeout(8000) });
 const store = { getItem: () => null, setItem: () => {} };
 const api = new Function('state', 'localStorage', 'fetchT', code)({ ibtihalatCache: {} }, store, fetchT);
 
@@ -28,11 +28,22 @@ if (process.argv.includes('--check')) { console.log('sheikhs:', api.db.length); 
   let old = {};
   try { old = JSON.parse(fs.readFileSync('www/ibt-catalog.js', 'utf8').replace(/^[^=]*=|;\s*$/g, '')); } catch (e) {}
   const out = {};
-  for (const m of api.db) {
-    let list = [];
-    try { list = await api.all(m); } catch (e) { console.warn(m.id, e.message); }
-    out[m.id] = list.length ? list : old[m.id] || [];
-    console.log(m.id, out[m.id].length);
+  const CONCURRENCY = 4;
+  let idx = 0;
+  async function worker() {
+    while (idx < api.db.length) {
+      const m = api.db[idx++];
+      let list = [];
+      try {
+        list = await Promise.race([
+          api.all(m),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))
+        ]);
+      } catch (e) { console.warn(m.id, e.message); }
+      out[m.id] = Array.isArray(list) && list.length ? list : (old[m.id] || []);
+      console.log(m.id, out[m.id].length);
+    }
   }
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   fs.writeFileSync('www/ibt-catalog.js', 'window.NOOR_IBT_CATALOG=' + JSON.stringify(out) + ';\n');
 })();
