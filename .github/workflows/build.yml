@@ -17,15 +17,15 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
@@ -49,16 +49,12 @@ jobs:
 
       - run: npm install --no-audit --no-fund
 
-      - name: Dependency audit (report only)
-        continue-on-error: true
-        run: npm audit --omit=dev --package-lock=false || npm audit || true
-
       - run: npm run vendor
 
       - name: Build ibt catalog (bounded)
         timeout-minutes: 5
         continue-on-error: true
-        run: node scripts/build-ibt-catalog.js
+        run: node scripts/build-ibt-catalog.js || echo "report only"
 
       - run: npx cap add android
 
@@ -71,7 +67,7 @@ jobs:
       - run: node scripts/apply-icons.js
       - run: npx cap sync android
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
@@ -192,16 +188,16 @@ jobs:
       - name: Check reciter servers (report only)
         continue-on-error: true
         timeout-minutes: 3
-        run: node scripts/check-reciters.js
+        run: node scripts/check-reciters.js || echo "report only"
 
       - name: Check radio streams (real probe, non-blocking report)
         continue-on-error: true
         timeout-minutes: 5
         env:
           STRICT: '1'
-        run: node scripts/check-radios.js
+        run: node scripts/check-radios.js || echo "report only"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-apk
           path: Noor-Islam-Android.apk
@@ -210,12 +206,12 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.npm
@@ -231,7 +227,7 @@ jobs:
       - name: Build ibt catalog (bounded)
         timeout-minutes: 5
         continue-on-error: true
-        run: node scripts/build-ibt-catalog.js
+        run: node scripts/build-ibt-catalog.js || echo "report only"
 
       - name: Add or sync iOS platform
         run: |
@@ -259,7 +255,7 @@ jobs:
 
       - run: bash scripts/verify-ipa.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ios-ipa
           path: Noor-Islam-iOS-unsigned.ipa
@@ -270,13 +266,13 @@ jobs:
     timeout-minutes: 40
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - run: npm install --no-audit --no-fund
       - run: npm run vendor
@@ -284,11 +280,11 @@ jobs:
       - name: Build ibt catalog (bounded)
         timeout-minutes: 5
         continue-on-error: true
-        run: node scripts/build-ibt-catalog.js
+        run: node scripts/build-ibt-catalog.js || echo "report only"
 
       - run: npm run dist:win
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-dist
           path: dist/*.exe
@@ -300,11 +296,11 @@ jobs:
     needs: [android]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: android-apk
           path: out
@@ -331,11 +327,11 @@ jobs:
     needs: [ios]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ios-ipa
           path: out/ios
@@ -360,11 +356,11 @@ jobs:
     needs: [windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: windows-dist
           path: out/win

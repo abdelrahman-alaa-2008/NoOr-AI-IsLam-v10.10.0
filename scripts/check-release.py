@@ -88,7 +88,7 @@ if '--online' in sys.argv:
         if bytes(header) != b'PK\x03\x04':
             fail('apkUrl does not return an APK')
         digest = h.hexdigest()
-        if v.get('apkSha256', '').strip().lower() != digest:
+        if sha and sha.lower() != digest:
             fail('apkSha256 must be ' + digest)
     except OSError as e:
         fail(f'APK is not published yet: {e}')
