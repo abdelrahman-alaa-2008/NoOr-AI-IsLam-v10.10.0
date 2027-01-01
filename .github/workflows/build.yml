@@ -2,6 +2,7 @@ name: Build all platforms
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -12,6 +13,14 @@ on:
 
 permissions:
   contents: read
+
+# رفع الملفات على main يبني وينشر تلقائياً؛ الرفع الأحدث يلغي الأقدم
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RELEASE_VERSION: v10.10.7
 
 jobs:
   android:
@@ -41,7 +50,7 @@ jobs:
           S4: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$S1" ] || [ -z "$S2" ] || [ -z "$S3" ] || [ -z "$S4" ]; then
-            if [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_REF" == refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
               echo "::error::Missing one of KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD"
               exit 1
             fi
@@ -60,7 +69,7 @@ jobs:
 
       - name: Patch Android project
         env:
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag || env.RELEASE_VERSION }}
         run: node scripts/patch-android.js
 
       - run: npx capacitor-assets generate --android
@@ -113,7 +122,7 @@ jobs:
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > ~/.android/release.keystore
             echo "fixed keystore restored"
-          elif [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          elif [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_REF" == refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             echo "::error::KEYSTORE_BASE64 secret is missing - refusing to publish a release with a random signature (updates would fail to install)"
             exit 1
           else
@@ -162,7 +171,7 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs Noor-Islam-Android.apk | tee verify.txt
           "$BUILD_TOOLS/aapt" dump badging Noor-Islam-Android.apk | head -1 | tee badging.txt
           grep -q "name='com.noor.islam'" badging.txt
-          TAG_REF="${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}"
+          TAG_REF="${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag || env.RELEASE_VERSION }}"
           TAG_VER="${TAG_REF#v}"
           if [[ "$TAG_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             IFS='.' read -r MAJ MIN PAT <<< "$TAG_VER"
@@ -292,7 +301,7 @@ jobs:
   release-android:
     permissions:
       contents: write
-    if: ${{ !cancelled() && needs.android.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && needs.android.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
     needs: [android]
     runs-on: ubuntu-latest
     steps:
@@ -309,11 +318,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.7') }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag || env.RELEASE_VERSION }}
         run: |
           RELEASE_TAG="${BASE_TAG}-android"
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO"
+            gh release upload "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --clobber
           else
             gh release create "$RELEASE_TAG" out/Noor-Islam-Android.apk -R "$REPO" --title "Android $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes --latest=false
           fi
@@ -323,7 +332,7 @@ jobs:
   release-ios:
     permissions:
       contents: write
-    if: ${{ !cancelled() && needs.ios.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && needs.ios.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
     needs: [ios]
     runs-on: ubuntu-latest
     steps:
@@ -340,7 +349,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.7') }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag || env.RELEASE_VERSION }}
         run: |
           RELEASE_TAG="${BASE_TAG}-ios"
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
@@ -352,7 +361,7 @@ jobs:
   release-windows:
     permissions:
       contents: write
-    if: ${{ !cancelled() && needs.windows.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && needs.windows.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
     needs: [windows]
     runs-on: ubuntu-latest
     steps:
@@ -369,7 +378,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.10.7') }}
+          BASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag || env.RELEASE_VERSION }}
         run: |
           set -euo pipefail
           shopt -s nullglob
