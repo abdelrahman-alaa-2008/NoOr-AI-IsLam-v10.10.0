@@ -110,7 +110,7 @@ window.openMubtahil=async function(id){
   await open.apply(this,arguments);
   const keys=(await idb('readonly',s=>s.getAllKeys())).filter(k=>k.startsWith(id+'|'));
   const extra=[];
-  for(const k of keys){if(!st.currentIbtihalTracks.some(t=>key(t)===k))extra.push((await idb('readonly',s=>s.get(k))).track)}
+  for(const k of keys){if(!st.currentIbtihalTracks.some(t=>key(t)===k)){const tr=(await idb('readonly',s=>s.get(k))).track;if(!window.noorIbtAllowed||window.noorIbtAllowed(tr))extra.push(tr)}}
   if(st.selectedMubtahilId!==id||!extra.length)return;
   st.currentIbtihalTracks=extra.concat(st.currentIbtihalTracks);
   if(typeof renderIbtihalatList==='function')renderIbtihalatList();

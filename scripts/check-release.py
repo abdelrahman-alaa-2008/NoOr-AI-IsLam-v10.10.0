@@ -51,6 +51,7 @@ if json.loads(read('capacitor.config.json'))['appId'] != 'com.noor.islam':
 repos = [
     'NoOr-AI-IsLam-v10.10.4',
     'NoOr-AI-IsLam-v10.9.4',
+    'NoOr-AI-IsLam-v10.9.5',
     f'NoOr-AI-IsLam-v{ver}',
 ]
 tags = [f'v{ver}-android', f'v{ver}']
@@ -65,8 +66,8 @@ if sha and not re.fullmatch(r'[0-9a-fA-F]{64}', sha):
     fail('apkSha256 must be empty or 64 hex characters')
 
 url = v.get('apkUrl', '').strip()
-if '/NoOr-AI-IsLam-v10.9.4/' not in url:
-    fail('apkUrl must use the v10.9.4 repository name for old installed apps')
+if '/NoOr-AI-IsLam-v10.9.5/' not in url:
+    fail('apkUrl must use the v10.9.5 repository name for old installed apps')
 if url not in allowed_urls:
     fail('apkUrl must match an allowed release URL, got: ' + url)
 

@@ -63,7 +63,7 @@ final class Updater {
     private static final int PART_ATTEMPTS = 3;
     private static final long MIN_CHUNKED_SIZE = 4L * 1024L * 1024L;
 
-    private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.4";
+    private static final String REPO = "abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6";
     static final String EXTRA_UPDATE = "noor_update_now";
     private static final int NOTIFY_ID = 100904;
 
