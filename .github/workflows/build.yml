@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (e.g. v10.10.7)'
+        description: 'Release tag to publish (e.g. v10.10.8)'
         required: false
-        default: 'v10.10.7'
+        default: 'v10.10.8'
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  RELEASE_VERSION: v10.10.7
+  RELEASE_VERSION: v10.10.8
 
 jobs:
   android:
@@ -179,8 +179,8 @@ jobs:
             grep -q "versionName='${TAG_VER}'" badging.txt
             grep -q "versionCode='${EXPECTED_CODE}'" badging.txt
           else
-            grep -q "versionCode='101007'" badging.txt
-            grep -q "versionName='10.10.7'" badging.txt
+            grep -q "versionCode='101008'" badging.txt
+            grep -q "versionName='10.10.8'" badging.txt
           fi
           grep -qi "certificate SHA-256 digest: 6ca1c7132b12205cef347e7aafcba82c94264c2b2b1bb4407d4f5f9b267d318f" verify.txt
           "$BUILD_TOOLS/aapt" dump badging Noor-Islam-Android.apk > full.txt

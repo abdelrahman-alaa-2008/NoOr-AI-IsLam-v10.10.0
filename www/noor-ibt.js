@@ -137,4 +137,34 @@ async function scan(){
 }
 idb('readonly',s=>s.getAllKeys()).then(k=>k.forEach(x=>saved.add(x))).catch(()=>{});
 prune();setTimeout(scan,5000);
+/* بحث في أسماء الابتهالات: أي كلمة من أول الاسم أو وسطه أو آخره، ويعمل دون إنترنت */
+const norm=x=>String(x||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[_\-.()\[\]،,]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+const first=document.getElementById('ibt-view-mubtahilin');
+const box=document.createElement('div');box.style.cssText='margin-bottom:16px';
+box.innerHTML='<input type="search" id="ibt-title-search" placeholder="🔎 ابحث عن ابتهال بأي جزء من اسمه" aria-label="بحث في الابتهالات" class="w-full p-3 rounded-xl border-2 border-brand-gold bg-slate-800 text-white font-bold"><div id="ibt-title-results" style="display:grid;gap:6px;max-height:50vh;overflow:auto;margin-top:6px"></div>';
+first.before(box);
+const inp=box.querySelector('input'),out=box.querySelector('#ibt-title-results');
+function allTracks(){const seen=new Set(),o=[];api.db.forEach(m=>{let full=[];try{full=JSON.parse(localStorage.getItem('noor_ibt_full:'+m.id))||[]}catch(e){}
+  full.concat((window.NOOR_IBT_CATALOG||{})[m.id]||[]).forEach(t=>{const k=key(t);if(t.sheikhId===m.id&&!seen.has(k)&&(!window.noorIbtAllowed||window.noorIbtAllowed(t))){seen.add(k);o.push([t,m])}})});return o}
+function search(){out.textContent='';const q=norm(inp.value);if(q.length<2)return;
+  const words=q.split(' '),tight=q.replace(/ /g,'');
+  const hits=allTracks().filter(([t])=>{const n=norm(t.title);return words.every(w=>n.includes(w))||n.replace(/ /g,'').includes(tight)});
+  const head=document.createElement('div');head.className='text-sm font-bold text-brand-gold';
+  head.textContent=hits.length?'النتائج: '+hits.length+(hits.length>60?' (أول 60، اكتب كلمة أخرى للتضييق)':''):'لا يوجد ابتهال بهذا الاسم. جرّب كلمة أخرى أو زر البحث في الإنترنت.';out.appendChild(head);
+  hits.slice(0,60).forEach(([t,m])=>{const b=document.createElement('button');b.type='button';b.className='text-right p-3 rounded-xl border border-brand-gold bg-slate-800 text-white font-bold text-sm';
+    b.textContent='▶ '+t.title+' — '+m.name;b.onclick=()=>{out.textContent='';inp.value='';api.play(Object.assign({},t),m)};out.appendChild(b)})}
+let wait;inp.addEventListener('input',()=>{clearTimeout(wait);wait=setTimeout(search,200)});
+/* زر البحث في الإنترنت، وقائمة المحمّل للتشغيل دون إنترنت */
+const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
+const mk=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className='px-4 py-2 rounded-lg font-bold bg-brand-900 text-brand-amber border border-brand-gold';b.style.flex='1';b.onclick=fn;row.appendChild(b)};
+mk('🌐 ابحث في الإنترنت',()=>{const q=inp.value.trim();if(q.length<2){inp.focus();return}out.textContent='';window.noorIbtSearch()});
+mk('▶ ابحث في يوتيوب',()=>{const q=inp.value.trim();if(q.length<2){inp.focus();return}
+  window.open('https://www.youtube.com/results?search_query='+encodeURIComponent((/ابتهال|تواشيح|توشيح/.test(q)?'':'ابتهال ')+q),'_blank','noopener,noreferrer')});
+mk('⬇ المحمّل (بدون نت)',async()=>{out.textContent='';const keys=await idb('readonly',s=>s.getAllKeys());
+  if(!keys.length){out.textContent='لم تحمّل أي ابتهال بعد.';return}
+  for(const k of keys){const t=(await idb('readonly',s=>s.get(k))).track;saved.add(k);const b=document.createElement('button');b.type='button';
+    b.className='text-right p-3 rounded-xl border border-brand-gold bg-slate-800 text-white font-bold text-sm';b.textContent='▶ '+t.title;
+    b.onclick=()=>{out.textContent='';api.play(Object.assign({},t),api.db.find(m=>m.id===t.sheikhId))};out.appendChild(b)}});
+inp.after(row);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();row.firstChild.click()}});
 })();

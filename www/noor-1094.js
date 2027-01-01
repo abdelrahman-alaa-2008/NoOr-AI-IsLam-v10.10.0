@@ -62,12 +62,42 @@
     var t = (s.moshafs || []).map(function (m) { return m.type; }), mr = t.indexOf('murattal') >= 0, mj = t.indexOf('mujawwad') >= 0;
     return mr && mj ? 0 : mr ? 1 : 2; // مجود فقط (مثل السيد سعيد) في آخر القائمة
   }
+  /* صوت واحد لكل شيخ: لا يظهر نفس الخادم أو نفس الملف تحت شيخين */
+  var bare = function (x) { return String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/^\s*الشيخ\s+/, '').replace(/\s+/g, ' ').trim(); };
+  var arch = function (m) { return /archive\.org/.test(m.server); };
+  var urlsOf = function (m) { var o = []; Object.keys(m.files || {}).forEach(function (k) { o = o.concat(m.files[k].urls); }); return o; };
+  var itemOf = function (u) { return u.split('/cors/')[1].split('/')[0]; };
+  function oneVoice(list) {
+    list = list.filter(function (s) { return bare(s.name) !== 'علي محمود'; });
+    var items = {}, used = {};
+    list.forEach(function (s) { (s.moshafs || []).forEach(function (m) { if (arch(m)) urlsOf(m).forEach(function (u) { var id = itemOf(u); (items[id] = items[id] || {})[bare(s.name)] = 1; }); }); });
+    return list.map(function (s) {
+      var changed = false, ms = [];
+      (s.moshafs || []).forEach(function (m) {
+        if (!arch(m)) {
+          var k = m.server.toLowerCase().replace(/^https?:\/\//, '').replace(/\/+/g, '/').replace(/\/$/, '');
+          if (used[k] && used[k] !== bare(s.name)) { changed = true; return; }
+          used[k] = bare(s.name); ms.push(m); return;
+        }
+        var files = {}, n = 0, cut = false;
+        Object.keys(m.files || {}).forEach(function (k) {
+          /* تسجيل منسوب لأكثر من شيخ: لا نعرف صاحبه فنحذفه من الجميع */
+          var u = m.files[k].urls.filter(function (x) { return Object.keys(items[itemOf(x)]).length === 1; });
+          if (u.length !== m.files[k].urls.length) cut = true;
+          if (u.length) { files[k] = { full: m.files[k].full, urls: u }; n++; }
+        });
+        if (cut) changed = true;
+        if (n) ms.push(cut ? Object.assign({}, m, { files: files, allowed: Object.keys(files).map(Number) }) : m);
+      });
+      return changed ? Object.assign({}, s, { moshafs: ms }) : s;
+    });
+  }
   window.noorSheikhs = function (list) {
     list.forEach(fix);
     var servers = {};
     list.forEach(function (s) { if (!HIDE[s.id]) (s.moshafs || []).forEach(function (m) { servers[m.server] = 1; }); });
     list = list.concat(ADD.filter(function (a) { return !servers[a.moshafs[0].server]; }));
-    return list.filter(function (s) { return saeed(s) || String(s.id).indexOf('my_') === 0 || (!HIDE[s.id] && s.moshafs && s.moshafs.length); })
+    return oneVoice(list).filter(function (s) { return saeed(s) || String(s.id).indexOf('my_') === 0 || (!HIDE[s.id] && s.moshafs && s.moshafs.length); })
       .sort(function (a, b) { return rank(a) - rank(b); });
   };
 

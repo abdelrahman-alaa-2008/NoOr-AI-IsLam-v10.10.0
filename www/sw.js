@@ -1,5 +1,5 @@
 /* نور الإسلام — عامل الخدمة v36: عمل بدون إنترنت + إشعارات + قابلية التثبيت */
-const VER='noor-v10.10.7-101007-r35';
+const VER='noor-v10.10.8-101008-r35';
 const SHELL=['./','./radios.js','./qibla-pro.js','./kaaba.js','./haptics.js','./kaaba-tex.js','./kaaba-photo.js','./hisn.js','./assets/img/kaaba.webp','./assets/img/kaaba-render.webp','./noor-ui.js','./noor-net.js','./ibt-catalog.js','./noor-quiz.js','./noor-1094.js','./noor-extras.js','./noor-more.js', './noor-1102.js','./noor-ibt.js','./noor-guides-1098.js','./nawawi40.js','./noor-hadith-guides.js','./sira-ibn-hisham.js','./asbab-wahidi.js','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-192x192.png','./icon-512x512.png','./apple-touch-icon.png','./favicon-32x32.png','./icon-maskable-512.png','./favicon.ico','./version.json','./assets/audio/004017.mp3','./assets/img/nv-banner.webp','./assets/img/nv-mosque.webp','./assets/img/nv-dome.webp','./assets/img/sheikh-reader-v2.webp','./assets/audio/ayah_audio.mp3'];
 const API_HOSTS=['api.alquran.cloud','www.mp3quran.net','api.aladhan.com','api.quran.com'];
 const IMG_HOSTS=['upload.wikimedia.org','commons.wikimedia.org'];

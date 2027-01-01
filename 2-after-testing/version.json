@@ -1,13 +1,13 @@
 {
-  "version": "10.10.7",
-  "latestVersion": "10.10.7",
+  "version": "10.10.8",
+  "latestVersion": "10.10.8",
   "title": "يوجد تحديث",
-  "message": "تحديث 10.10.7: إصلاح رابط التحديث، ومشهد رئيسي متحرك جديد يتبدّل مع كل فتح للتطبيق.",
-  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.5/releases/download/v10.10.7-android/Noor-Islam-Android.apk",
-  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6/releases/tag/v10.10.7-android",
-  "versionCode": 101007,
-  "windowsExeUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6/releases/download/v10.10.7-windows/Noor.Islam.Setup.10.10.7.exe",
-  "windowsReleaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6/releases/tag/v10.10.7-windows",
-  "iosReleaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6/releases/tag/v10.10.7-ios",
+  "message": "تحديث 10.10.8: إصلاح رابط التحديث، ومشهد رئيسي متحرك جديد يتبدّل مع كل فتح للتطبيق.",
+  "apkUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.9.5/releases/download/v10.10.8-android/Noor-Islam-Android.apk",
+  "releaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6/releases/tag/v10.10.8-android",
+  "versionCode": 101008,
+  "windowsExeUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6/releases/download/v10.10.8-windows/Noor.Islam.Setup.10.10.8.exe",
+  "windowsReleaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6/releases/tag/v10.10.8-windows",
+  "iosReleaseUrl": "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.10.6/releases/tag/v10.10.8-ios",
   "apkSha256": ""
 }
