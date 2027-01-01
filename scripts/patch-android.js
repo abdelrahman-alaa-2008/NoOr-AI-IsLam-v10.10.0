@@ -90,7 +90,7 @@ if (fs.existsSync(vg)) {
     .replace(/versionCode\s+\d+/, 'versionCode 101007')
     .replace(/versionName\s+"[^"]*"/, 'versionName "10.10.7"');
   fs.writeFileSync(bg, g);
-  if (!/versionName "10\.10\.6"/.test(g) || !/versionCode 101007/.test(g)) {
+  if (!/versionName "10\.10\.7"/.test(g) || !/versionCode 101007/.test(g)) {
     throw new Error('تعذّر ضبط رقم الإصدار في build.gradle');
   }
   console.log('android version -> 10.10.7 (101007)');
