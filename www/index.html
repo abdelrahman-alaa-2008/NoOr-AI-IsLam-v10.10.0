@@ -10294,6 +10294,8 @@ if(window.AndroidAdhan&&!AndroidAdhan.saveVoice(v.id,v.data))return alert('تع�
     '#noor-cl .cl-ay{padding:2px 4px;border-radius:8px}#noor-cl .cl-ay.on{background:#fbbf2433;box-shadow:0 0 0 1px #fbbf2488}' +
     '#noor-cl .cl-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}#noor-cl .cl-list button{font-size:12px;padding:5px 9px}#noor-cl .cl-list button.on{background:#fbbf24;color:#022c22}#noor-cl .cl-list button.bad{opacity:.35;text-decoration:line-through}' +
     '#noor-cl .cl-msg{min-height:22px;color:#fca5a5;font-size:13px}' +
+    '#noor-cl #cl-fold{align-self:center;flex:none;width:68px;padding:0 0 3px;font-size:20px;line-height:22px;background:#064e3b;border-top:0;border-radius:0 0 22px 22px}' +
+    '#noor-cl.fold .cl-bar,#noor-cl.fold .n4-s,#noor-cl.fold .cl-rn,#noor-cl.fold .cl-t{display:none}#noor-cl.fold #cl-fold{margin-top:env(safe-area-inset-top,0px)}' +
     '#noor-cl-open{position:fixed;left:12px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9000;background:#92400e;color:#fff7ed;border:2px solid #fbbf24;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px #0006}';
   document.head.appendChild(css);
 
@@ -10306,6 +10308,7 @@ if(window.AndroidAdhan&&!AndroidAdhan.saveVoice(v.id,v.data))return alert('تع�
     root.innerHTML = '<div class="cl-bar"><button data-a="close">✕ إغلاق</button><select id="cl-sel" aria-label="المقطع"></select>' +
       '<select id="cl-rec" aria-label="الشيخ"></select><button data-a="play" id="cl-play">▶ تشغيل</button><button data-a="add">➕ إضافة شيخ</button>' +
       '<button data-a="auto" id="cl-auto"></button><button data-a="save">⬇ حفظ للتشغيل بدون نت</button><button data-a="saveall">⬇ حفظ كل الشيوخ</button><button data-a="file">💾 تنزيل MP3 للجهاز</button></div>' +
+      '<button type="button" data-a="fold" id="cl-fold"></button>' +
       '<div class="cl-main"><div class="cl-rn" id="cl-rn"></div><div class="cl-t" id="cl-t"></div><div class="cl-msg" id="cl-msg"></div><div class="cl-txt" id="cl-txt"></div>' +
       '</div>';
     var sel = root.querySelector('#cl-sel');
@@ -10321,7 +10324,8 @@ if(window.AndroidAdhan&&!AndroidAdhan.saveVoice(v.id,v.data))return alert('تع�
     if (window.noorClipSearch) window.noorClipSearch(root, C, function (i) { st.c = i; sel.value = i; sv(); start(); });
     root.addEventListener('click', function (e) {
       var t = (e.target && e.target.closest && e.target.closest('button')) || e.target, a = t.getAttribute && t.getAttribute('data-a');
-      if (a === 'close') { halt(); root.classList.remove('show'); }
+      if (a === 'fold') setFold(!root.classList.contains('fold'));
+      else if (a === 'close') { halt(); root.classList.remove('show'); }
       else if (a === 'play') { if (audio.paused) start(st.k); else { halt(true); } }
       else if (a === 'add') addSheikh();
       else if (a === 'auto') { st.auto = !st.auto; sv(); paint(); } else if (a === 'save') saveClip(st.r, true); else if (a === 'saveall') saveAll(); else if (a === 'file') exportFile();
@@ -10436,7 +10440,9 @@ if(window.AndroidAdhan&&!AndroidAdhan.saveVoice(v.id,v.data))return alert('تع�
     
   }
   function msg(t) { root.querySelector('#cl-msg').textContent = t || ''; }
-  function open() { shared(); if (!R[st.r]) st.r = 0; if (!root.firstChild) build(); else fill(root.querySelector('#cl-tab').value); root.classList.add('show'); start(); }
+  function open() { shared(); if (!R[st.r]) st.r = 0; if (!root.firstChild) build(); else fill(root.querySelector('#cl-tab').value); root.classList.add('show'); setFold(true); start(); }
+  /* طي القوائم: لا يبقى إلا القرآن */
+  function setFold(f) { root.classList.toggle('fold', f); var b = root.querySelector('#cl-fold'); b.textContent = f ? '⌄' : '⌃'; b.setAttribute('aria-label', f ? 'إظهار القوائم' : 'إخفاء القوائم'); b.setAttribute('aria-expanded', String(!f)); }
   window.openNoorClips = open;
 
   function renderText() {
